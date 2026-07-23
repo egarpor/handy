@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/PM-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 6.0.1
+## Version: 6.1.0
 ## -----------------------------------------------------------------------------
 
 ## ----lscheck-1----------------------------------------------------------------
@@ -15,32 +15,32 @@ x <- rnorm(n = 50)
 eps <- rnorm(n = 50)
 
 # Responses
-yLin <- -0.5 + 1.5 * x + eps
-yQua <- -0.5 + 1.5 * x^2 + eps
-yExp <- -0.5 + 1.5 * 2^x + eps
+y_lin <- -0.5 + 1.5 * x + eps
+y_qua <- -0.5 + 1.5 * x^2 + eps
+y_exp <- -0.5 + 1.5 * 2^x + eps
 
 # Data
-leastSquares <- data.frame(x = x, yLin = yLin, yQua = yQua, yExp = yExp)
+least_squares <- data.frame(x = x, y_lin = y_lin, y_qua = y_qua, y_exp = y_exp)
 
 ## ----lscheck-2, fig.cap = '(ref:lscheck-2-title)'-----------------------------
 # Call lm
-lm(yLin ~ x, data = leastSquares)
-lm(yQua ~ x, data = leastSquares)
-lm(yExp ~ x, data = leastSquares)
+lm(y_lin ~ x, data = least_squares)
+lm(y_qua ~ x, data = least_squares)
+lm(y_exp ~ x, data = least_squares)
 
 # The lm object
-mod <- lm(yLin ~ x, data = leastSquares)
+mod <- lm(y_lin ~ x, data = least_squares)
 mod
 
 # We can produce a plot with the linear fit easily
-plot(x, yLin)
+plot(x, y_lin)
 abline(coef = mod$coefficients, col = 2)
 
 # Access coefficients with $coefficients
 mod$coefficients
 
 # Compute the minimized RSS
-sum((yLin - mod$coefficients[1] - mod$coefficients[2] * x)^2)
+sum((y_lin - mod$coefficients[1] - mod$coefficients[2] * x)^2)
 sum(mod$residuals^2)
 
 # mod is a list of objects whose names are
@@ -48,18 +48,18 @@ names(mod)
 
 ## ----lmcov--------------------------------------------------------------------
 # Covariance
-Sxy <- cov(x, yLin)
+Sxy <- cov(x, y_lin)
 
 # Variance
 Sx2 <- var(x)
 
 # Coefficients
 beta1 <- Sxy / Sx2
-beta0 <- mean(yLin) - beta1 * mean(x)
+beta0 <- mean(y_lin) - beta1 * mean(x)
 c(beta0, beta1)
 
 # Output from lm
-mod <- lm(yLin ~ x, data = leastSquares)
+mod <- lm(y_lin ~ x, data = least_squares)
 mod$coefficients
 
 ## ----wintab-1, eval = FALSE---------------------------------------------------
@@ -81,23 +81,23 @@ wine$Year <- NULL
 
 ## ----pred---------------------------------------------------------------------
 # Price ~ AGST
-modAGST <- lm(Price ~ AGST, data = wine)
+mod_agst <- lm(Price ~ AGST, data = wine)
 
 # Summary of the model
-summary(modAGST)
+summary(mod_agst)
 
 # The summary is also an object
-sumModAGST <- summary(modAGST)
-names(sumModAGST)
+sum_mod_agst <- summary(mod_agst)
+names(sum_mod_agst)
 
 # R^2
-sumModAGST$r.squared
+sum_mod_agst$r.squared
 
 ## ----mods, echo = FALSE-------------------------------------------------------
-modFrancePop <- lm(Price ~ FrancePop, data = wine)
-modAge <- lm(Price ~ Age, data = wine)
-modWinterRain <- lm(Price ~ WinterRain, data = wine)
-modHarvestRain <- lm(Price ~ HarvestRain, data = wine)
+mod_france_pop <- lm(Price ~ FrancePop, data = wine)
+mod_age <- lm(Price ~ Age, data = wine)
+mod_winter_rain <- lm(Price ~ WinterRain, data = wine)
+mod_harvest_rain <- lm(Price ~ HarvestRain, data = wine)
 
 ## ----lscheck3d-1, echo = FALSE------------------------------------------------
 # Generates 50 points from a N(0, 1): predictors and error
@@ -108,27 +108,27 @@ x3 <- x1 + rnorm(50, sd = 0.05) # Make variables dependent
 eps <- rnorm(50)
 
 # Responses
-yLin <- -0.5 + 0.5 * x1 + 0.5 * x2 + eps
-yQua <- -0.5 + x1^2 + 0.5 * x2 + eps
-yExp <- -0.5 + 0.5 * exp(x2) + x3 + eps
+y_lin <- -0.5 + 0.5 * x1 + 0.5 * x2 + eps
+y_qua <- -0.5 + x1^2 + 0.5 * x2 + eps
+y_exp <- -0.5 + 0.5 * exp(x2) + x3 + eps
 
 # Data
-leastSquares3D <- data.frame(x1 = x1, x2 = x2, yLin = yLin,
-                             yQua = yQua, yExp = yExp)
+leastSquares3D <- data.frame(x1 = x1, x2 = x2, y_lin = y_lin,
+                             y_qua = y_qua, y_exp = y_exp)
 
 ## ----lscheck3d-2, eval = FALSE------------------------------------------------
 # load(file = "least-squares-3D.RData")
 
 ## ----ls3dcheck-3--------------------------------------------------------------
 # Output from lm
-mod <- lm(yLin ~ x1 + x2, data = leastSquares3D)
+mod <- lm(y_lin ~ x1 + x2, data = leastSquares3D)
 mod$coefficients
 
 # Matrix X
 X <- cbind(1, leastSquares3D$x1, leastSquares3D$x2)
 
 # Vector Y
-Y <- leastSquares3D$yLin
+Y <- leastSquares3D$y_lin
 
 # Coefficients
 beta <- solve(t(X) %*% X) %*% t(X) %*% Y
@@ -154,115 +154,115 @@ data <- data.frame(x1 = x1, x2 = x2, y = y)
 
 ## ----case1-1------------------------------------------------------------------
 # Regression on all the predictors
-modWine1 <- lm(Price ~ Age + AGST + FrancePop + HarvestRain + WinterRain,
-               data = wine)
+mod_wine1 <- lm(Price ~ Age + AGST + FrancePop + HarvestRain + WinterRain,
+                data = wine)
 
 # A shortcut
-modWine1 <- lm(Price ~ ., data = wine)
-modWine1
+mod_wine1 <- lm(Price ~ ., data = wine)
+mod_wine1
 
 # Summary
-summary(modWine1)
+summary(mod_wine1)
 
 ## ----case1-2------------------------------------------------------------------
 # Fit
-modWine1 <- lm(Price ~ ., data = wine)
+mod_wine1 <- lm(Price ~ ., data = wine)
 
 # Summary
-sumModWine1 <- summary(modWine1)
-sumModWine1
+sum_mod_wine1 <- summary(mod_wine1)
+sum_mod_wine1
 
 # Contains the estimation of sigma ("Residual standard error")
-sumModWine1$sigma
+sum_mod_wine1$sigma
 
 # Which is the same as
-sqrt(sum(modWine1$residuals^2) / modWine1$df.residual)
+sqrt(sum(mod_wine1$residuals^2) / mod_wine1$df.residual)
 
 ## ----case1-3------------------------------------------------------------------
-modWine2 <- lm(Price ~ . - FrancePop, data = wine)
-summary(modWine2)
+mod_wine2 <- lm(Price ~ . - FrancePop, data = wine)
+summary(mod_wine2)
 
 ## ----case1-4------------------------------------------------------------------
-car::compareCoefs(modWine1, modWine2)
+car::compareCoefs(mod_wine1, mod_wine2)
 
 ## ----case1-5------------------------------------------------------------------
 # Fit a new model
-modWine3 <- lm(Price ~ Age + WinterRain, data = wine)
-summary(modWine3)
+mod_wine3 <- lm(Price ~ Age + WinterRain, data = wine)
+summary(mod_wine3)
 
 # Confidence intervals at 95%
 # CI: (lwr, upr)
-confint(modWine3)
+confint(mod_wine3)
 
 # Confidence intervals at other levels
-confint(modWine3, level = 0.90)
-confint(modWine3, level = 0.99)
+confint(mod_wine3, level = 0.90)
+confint(mod_wine3, level = 0.99)
 
 # Compare with previous models
-confint(modWine1)
-confint(modWine2)
-confint(modWine3)
+confint(mod_wine1)
+confint(mod_wine2)
+confint(mod_wine3)
 
 ## ----case1-5b-----------------------------------------------------------------
 # By default, scale centers (subtracts the mean) and scales (divides by the
 # standard deviation) the columns of a matrix
-wineCen <- data.frame(scale(wine, center = TRUE, scale = FALSE))
+wine_cen <- data.frame(scale(wine, center = TRUE, scale = FALSE))
 
 # Regression with centered response and predictors
-modWine3Cen <- lm(Price ~ Age + WinterRain, data = wineCen)
+mod_wine3_cen <- lm(Price ~ Age + WinterRain, data = wine_cen)
 
 # Summary
-summary(modWine3Cen)
+summary(mod_wine3_cen)
 
 ## ----case1-6, error = TRUE----------------------------------------------------
 try({
 # Fit a linear model for the price on WinterRain, HarvestRain, and AGST
-modWine4 <- lm(Price ~ WinterRain + HarvestRain + AGST, data = wine)
-summary(modWine4)
+mod_wine4 <- lm(Price ~ WinterRain + HarvestRain + AGST, data = wine)
+summary(mod_wine4)
 
 # Data for which we want a prediction
 # Important! You have to name the column with the predictor's name!
 weather <- data.frame(WinterRain = 500, HarvestRain = 123, AGST = 18)
-weatherBad <- data.frame(500, 123, 18)
+weather_bad <- data.frame(500, 123, 18)
 
 # Prediction of the mean
 
 # Prediction of the mean at 95% -- the defaults
-predict(modWine4, newdata = weather)
-predict(modWine4, newdata = weatherBad) # Error
+predict(mod_wine4, newdata = weather)
+predict(mod_wine4, newdata = weather_bad) # Error
 
 # Prediction of the mean with 95% confidence interval (the default)
 # CI: (lwr, upr)
-predict(modWine4, newdata = weather, interval = "confidence")
-predict(modWine4, newdata = weather, interval = "confidence", level = 0.95)
+predict(mod_wine4, newdata = weather, interval = "confidence")
+predict(mod_wine4, newdata = weather, interval = "confidence", level = 0.95)
 
 # Other levels
-predict(modWine4, newdata = weather, interval = "confidence", level = 0.90)
-predict(modWine4, newdata = weather, interval = "confidence", level = 0.99)
+predict(mod_wine4, newdata = weather, interval = "confidence", level = 0.90)
+predict(mod_wine4, newdata = weather, interval = "confidence", level = 0.99)
 
 # Prediction of the response
 
 # Prediction of the mean at 95% -- the defaults
-predict(modWine4, newdata = weather)
+predict(mod_wine4, newdata = weather)
 
 # Prediction of the response with 95% confidence interval
 # CI: (lwr, upr)
-predict(modWine4, newdata = weather, interval = "prediction")
-predict(modWine4, newdata = weather, interval = "prediction", level = 0.95)
+predict(mod_wine4, newdata = weather, interval = "prediction")
+predict(mod_wine4, newdata = weather, interval = "prediction", level = 0.95)
 
 # Other levels
-predict(modWine4, newdata = weather, interval = "prediction", level = 0.90)
-predict(modWine4, newdata = weather, interval = "prediction", level = 0.99)
+predict(mod_wine4, newdata = weather, interval = "prediction", level = 0.90)
+predict(mod_wine4, newdata = weather, interval = "prediction", level = 0.99)
 
 # Predictions for several values
 weather2 <- data.frame(WinterRain = c(500, 200), HarvestRain = c(123, 200),
                        AGST = c(17, 18))
-predict(modWine4, newdata = weather2, interval = "prediction")
+predict(mod_wine4, newdata = weather2, interval = "prediction")
 })
 
 ## ----simpleAnova--------------------------------------------------------------
 # This function computes the simplified anova from a linear model
-simpleAnova <- function(object, ...) {
+simple_anova <- function(object, ...) {
 
   # Compute anova table
   tab <- anova(object, ...)
@@ -271,16 +271,16 @@ simpleAnova <- function(object, ...) {
   p <- nrow(tab) - 1
 
   # Add predictors row
-  predictorsRow <- colSums(tab[1:p, 1:2])
-  predictorsRow <- c(predictorsRow, predictorsRow[2] / predictorsRow[1])
+  predictors_row <- colSums(tab[1:p, 1:2])
+  predictors_row <- c(predictors_row, predictors_row[2] / predictors_row[1])
 
   # F-quantities
-  Fval <- predictorsRow[3] / tab[p + 1, 3]
+  Fval <- predictors_row[3] / tab[p + 1, 3]
   pval <- pf(Fval, df1 = p, df2 = tab$Df[p + 1], lower.tail = FALSE)
-  predictorsRow <- c(predictorsRow, Fval, pval)
+  predictors_row <- c(predictors_row, Fval, pval)
 
   # Simplified table
-  tab <- rbind(predictorsRow, tab[p + 1, ])
+  tab <- rbind(predictors_row, tab[p + 1, ])
   row.names(tab)[1] <- "Predictors"
   return(tab)
 
@@ -288,17 +288,17 @@ simpleAnova <- function(object, ...) {
 
 ## ----case1-7------------------------------------------------------------------
 # Models
-modWine1 <- lm(Price ~ ., data = wine)
-modWine2 <- lm(Price ~ . - FrancePop, data = wine)
+mod_wine1 <- lm(Price ~ ., data = wine)
+mod_wine2 <- lm(Price ~ . - FrancePop, data = wine)
 
 # Simplified table
-simpleAnova(modWine1)
-simpleAnova(modWine2)
+simple_anova(mod_wine1)
+simple_anova(mod_wine2)
 # The null hypothesis of no linear dependence is emphatically rejected in
 # both models
 
 # R's ANOVA table -- warning this is not what we saw in lessons
-anova(modWine1)
+anova(mod_wine1)
 
 ## ----R2bad-1, fig.cap = '(ref:R2bad-1-title)'---------------------------------
 # Simple linear model
@@ -346,19 +346,20 @@ rgl::rglwidget()
 ## ----R2bad-3, eval = FALSE----------------------------------------------------
 # # Generate data
 # p <- 198
+# p0 <- 10
 # n <- 200
 # set.seed(3456732)
-# beta <- c(0.5, -0.5, rep(0, p - 2))
+# beta <- c(rep(c(-1, 1), length.out = p0), rep(0, p - p0))
 # X <- matrix(rnorm(n * p), nrow = n, ncol = p)
-# Y <- drop(X %*% beta + rnorm(n, sd = 3))
+# Y <- 1 + drop(X %*% beta + rnorm(n, sd = 3))
 # data <- data.frame(y = Y, x = X)
 # 
-# # Regression on the two meaningful predictors
-# summary(lm(y ~ x.1 + x.2, data = data))
+# # Regression on the ten meaningful predictors
+# summary(lm(y ~ ., data = data[, 1:(p0 + 1)]))
 # 
 # # Adding 20 "garbage" variables
 # # R^2 increases and adjusted R^2 decreases
-# summary(lm(y ~ X[, 1:22], data = data))
+# summary(lm(y ~ X[, 1:(p0 + 20)], data = data))
 
 ## ----R2Adjneg-----------------------------------------------------------------
 # Three independent variables
@@ -383,10 +384,10 @@ mod0
 X1 <- cbind(1, iris$Petal.Width)
 X0 <- cbind(iris$Petal.Width) # No column of ones!
 Y <- iris$Sepal.Length
-betaHat1 <- solve(crossprod(X1)) %*% t(X1) %*% Y
-betaHat0 <- solve(crossprod(X0)) %*% t(X0) %*% Y
-betaHat1
-betaHat0
+beta_hat1 <- solve(crossprod(X1)) %*% t(X1) %*% Y
+beta_hat0 <- solve(crossprod(X0)) %*% t(X0) %*% Y
+beta_hat1
+beta_hat0
 
 # Summaries: higher R^2 for the model with no intercept!?
 summary(mod1)
@@ -414,32 +415,32 @@ mean(mod0$residuals)
 # What summary really returns if there is no intercept
 n <- nrow(iris)
 p <- 1
-R0 <- 1 - sum(mod0$residuals^2) / sum(mod0$model$Sepal.Length^2)
-R0Adj <- 1 - sum(mod0$residuals^2) / sum(mod0$model$Sepal.Length^2) *
+r0 <- 1 - sum(mod0$residuals^2) / sum(mod0$model$Sepal.Length^2)
+r0_adj <- 1 - sum(mod0$residuals^2) / sum(mod0$model$Sepal.Length^2) *
   (n - 1) / (n - p - 1)
-R0
-R0Adj
+r0
+r0_adj
 
 # What if we centered the data previously?
-irisCen <- data.frame(scale(iris[, -5], center = TRUE, scale = FALSE))
-modCen1 <- lm(Sepal.Length ~ Petal.Width, data = irisCen)
-modCen0 <- lm(Sepal.Length ~ 0 + Petal.Width, data = irisCen)
+iris_cen <- data.frame(scale(iris[, -5], center = TRUE, scale = FALSE))
+mod_cen1 <- lm(Sepal.Length ~ Petal.Width, data = iris_cen)
+mod_cen0 <- lm(Sepal.Length ~ 0 + Petal.Width, data = iris_cen)
 
 # No problem, "correct" R^2
-summary(modCen1)
-summary(modCen0)
+summary(mod_cen1)
+summary(mod_cen0)
 
 # But only if we center predictor and response...
-summary(lm(iris$Sepal.Length ~ 0 + irisCen$Petal.Width))
+summary(lm(iris$Sepal.Length ~ 0 + iris_cen$Petal.Width))
 
 ## ----case1-8------------------------------------------------------------------
 # Fit models
-modWine1 <- lm(Price ~ ., data = wine)
-modWine2 <- lm(Price ~ . - FrancePop, data = wine)
-modWine3 <- lm(Price ~ Age + WinterRain, data = wine)
+mod_wine1 <- lm(Price ~ ., data = wine)
+mod_wine2 <- lm(Price ~ . - FrancePop, data = wine)
+mod_wine3 <- lm(Price ~ Age + WinterRain, data = wine)
 
 # Summaries
-summary(modWine1)
-summary(modWine2)
-summary(modWine3)
+summary(mod_wine1)
+summary(mod_wine2)
+summary(mod_wine3)
 

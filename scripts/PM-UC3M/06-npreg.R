@@ -5,29 +5,29 @@
 ## Link: https://egarpor.github.io/PM-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 6.0.1
+## Version: 6.1.0
 ## -----------------------------------------------------------------------------
 
 ## ----hist-1-------------------------------------------------------------------
 # Duration of eruption
-faithE <- faithful$eruptions
+faith_e <- faithful$eruptions
 
 # Default histogram: automatically chooses bins and uses absolute frequencies
-histo <- hist(faithE)
+histo <- hist(faith_e)
 
 # Bins and bin counts
 histo$breaks # Bk's
 histo$counts # vk's
 
 # With relative frequencies
-hist(faithE, probability = TRUE)
+hist(faith_e, probability = TRUE)
 
 # Choosing the breaks
-t0 <- min(faithE)
+t0 <- min(faith_e)
 h <- 0.25
-Bk <- seq(t0, max(faithE), by = h)
-hist(faithE, probability = TRUE, breaks = Bk)
-rug(faithE) # The sample
+Bk <- seq(t0, max(faith_e), by = h)
+hist(faith_e, probability = TRUE, breaks = Bk)
+rug(faith_e) # The sample
 
 ## ----hist-2, fig.asp = 1/2, fig.cap = '(ref:hist-2-title)', fig.margin = FALSE----
 # Uniform sample
@@ -241,26 +241,26 @@ Hpi1 <- ks::Hpi(x = faithful)
 Hpi1
 
 # Compute kde (if H is missing, ks::Hpi is called)
-kdeHpi1 <- ks::kde(x = faithful, H = Hpi1)
+kde_hpi1 <- ks::kde(x = faithful, H = Hpi1)
 
 # Different representations
-plot(kdeHpi1, display = "slice", cont = c(25, 50, 75))
+plot(kde_hpi1, display = "slice", cont = c(25, 50, 75))
 # "cont" specifies the density contours, which are upper percentages of highest
 # density regions. The default contours are at 25%, 50%, and 75%
-plot(kdeHpi1, display = "filled.contour2", cont = c(25, 50, 75))
-plot(kdeHpi1, display = "persp")
+plot(kde_hpi1, display = "filled.contour2", cont = c(25, 50, 75))
+plot(kde_hpi1, display = "persp")
 
 # Manual plotting using the kde object structure
-image(kdeHpi1$eval.points[[1]], kdeHpi1$eval.points[[2]],
-      kdeHpi1$estimate, col = viridis::viridis(20))
-points(kdeHpi1$x)
+image(kde_hpi1$eval.points[[1]], kde_hpi1$eval.points[[2]],
+      kde_hpi1$estimate, col = viridis::viridis(20))
+points(kde_hpi1$x)
 
 # Diagonal vs. full
 Hpi2 <- ks::Hpi.diag(x = faithful)
-kdeHpi2 <- ks::kde(x = faithful, H = Hpi2)
-plot(kdeHpi1, display = "filled.contour2", cont = c(25, 50, 75),
+kde_hpi2 <- ks::kde(x = faithful, H = Hpi2)
+plot(kde_hpi1, display = "filled.contour2", cont = c(25, 50, 75),
      main = "full")
-plot(kdeHpi2, display = "filled.contour2", cont = c(25, 50, 75),
+plot(kde_hpi2, display = "filled.contour2", cont = c(25, 50, 75),
      main = "diagonal")
 
 ## ----ks-2d-2, fig.margin = FALSE----------------------------------------------
@@ -289,7 +289,7 @@ p <- lapply(list(Hlscv0, Hbcv0, Hpi0, Hns0), function(H) {
 
 ## ----nw-1, fig.cap = '(ref:nw-1title)', fig.margin = FALSE--------------------
 # A naive implementation of the Nadaraya-Watson estimator
-mNW <- function(x, X, Y, h, K = dnorm) {
+m_nw <- function(x, X, Y, h, K = dnorm) {
 
   # Arguments
   # x: evaluation points
@@ -318,7 +318,7 @@ m <- function(x) x^2 * cos(x)
 # equally well
 X <- rnorm(n, sd = 2)
 Y <- m(X) + eps
-xGrid <- seq(-10, 10, l = 500)
+x_grid <- seq(-10, 10, l = 500)
 
 # Bandwidth
 h <- 0.5
@@ -326,8 +326,8 @@ h <- 0.5
 # Plot data
 plot(X, Y)
 rug(X, side = 1); rug(Y, side = 2)
-lines(xGrid, m(xGrid), col = 1)
-lines(xGrid, mNW(x = xGrid, X = X, Y = Y, h = h), col = 2)
+lines(x_grid, m(x_grid), col = 1)
+lines(x_grid, m_nw(x = x_grid, X = X, Y = Y, h = h), col = 2)
 legend("top", legend = c("True regression", "Nadaraya-Watson"),
        lwd = 2, col = 1:2)
 
@@ -338,8 +338,8 @@ legend("top", legend = c("True regression", "Nadaraya-Watson"),
 #   # Plot data
 #   plot(X, Y)
 #   rug(X, side = 1); rug(Y, side = 2)
-#   lines(xGrid, m(xGrid), col = 1)
-#   lines(xGrid, mNW(x = xGrid, X = X, Y = Y, h = h), col = 2)
+#   lines(x_grid, m(x_grid), col = 1)
+#   lines(x_grid, m_nw(x = x_grid, X = X, Y = Y, h = h), col = 2)
 #   legend("topright", legend = c("True regression", "Nadaraya-Watson"),
 #          lwd = 2, col = 1:2)
 # 
@@ -353,7 +353,7 @@ eps <- rnorm(n, sd = 2)
 m <- function(x) x^3 * sin(x)
 X <- rnorm(n, sd = 1.5)
 Y <- m(X) + eps
-xGrid <- seq(-10, 10, l = 500)
+x_grid <- seq(-10, 10, l = 500)
 
 # KernSmooth::locpoly fits
 h <- 0.25
@@ -383,11 +383,11 @@ m(x) # Reality
 # Plot data
 plot(X, Y)
 rug(X, side = 1); rug(Y, side = 2)
-lines(xGrid, m(xGrid), col = 1)
+lines(x_grid, m(x_grid), col = 1)
 lines(lp0$x, lp0$y, col = 2)
 lines(lp1$x, lp1$y, col = 3)
-lines(xGrid, predict(lo0, newdata = data.frame(X = xGrid)), col = 2, lty = 2)
-lines(xGrid, predict(lo1, newdata = data.frame(X = xGrid)), col = 3, lty = 2)
+lines(x_grid, predict(lo0, newdata = data.frame(X = x_grid)), col = 2, lty = 2)
+lines(x_grid, predict(lo1, newdata = data.frame(X = x_grid)), col = 3, lty = 2)
 legend("bottom", legend = c("True regression", "Local constant (locpoly)",
                             "Local linear (locpoly)", "Local constant (loess)",
                             "Local linear (loess)"),
@@ -402,7 +402,7 @@ legend("bottom", legend = c("True regression", "Local constant (locpoly)",
 #                              range.x = c(-10, 10), gridsize = 500)
 #   plot(X, Y)
 #   rug(X, side = 1); rug(Y, side = 2)
-#   lines(xGrid, m(xGrid), col = 1)
+#   lines(x_grid, m(x_grid), col = 1)
 #   lines(lpp$x, lpp$y, col = p + 2)
 #   legend("bottom", legend = c("True regression", "Local polynomial fit"),
 #          lwd = 2, col = c(1, p + 2))
@@ -418,38 +418,38 @@ eps <- rnorm(n, sd = 2)
 m <- function(x) x^3 * sin(x)
 X <- rnorm(n, sd = 1.5)
 Y <- m(X) + eps
-xGrid <- seq(-10, 10, l = 500)
+x_grid <- seq(-10, 10, l = 500)
 
 # DPI selector
-hDPI <- KernSmooth::dpill(x = X, y = Y)
+h_dpi <- KernSmooth::dpill(x = X, y = Y)
 
 # Fits
 lp1 <- KernSmooth::locpoly(x = X, y = Y, bandwidth = 0.25, degree = 0,
                            range.x = c(-10, 10), gridsize = 500)
-lp1DPI <- KernSmooth::locpoly(x = X, y = Y, bandwidth = hDPI, degree = 1,
-                              range.x = c(-10, 10), gridsize = 500)
+lp1_dpi <- KernSmooth::locpoly(x = X, y = Y, bandwidth = h_dpi, degree = 1,
+                               range.x = c(-10, 10), gridsize = 500)
 
 # Compare fits
 plot(X, Y)
 rug(X, side = 1); rug(Y, side = 2)
-lines(xGrid, m(xGrid), col = 1)
+lines(x_grid, m(x_grid), col = 1)
 lines(lp1$x, lp1$y, col = 2)
-lines(lp1DPI$x, lp1DPI$y, col = 3)
+lines(lp1_dpi$x, lp1_dpi$y, col = 3)
 legend("bottom", legend = c("True regression", "Local linear",
                             "Local linear (DPI)"),
        lwd = 2, col = 1:3)
 
 ## ----bwd-2--------------------------------------------------------------------
 # Grid for representing (6.26)
-hGrid <- seq(0.1, 1, l = 200)^2
-error <- sapply(hGrid, function(h) {
-  mean((Y - mNW(x = X, X = X, Y = Y, h = h))^2)
+h_grid <- seq(0.1, 1, l = 200)^2
+error <- sapply(h_grid, function(h) {
+  mean((Y - m_nw(x = X, X = X, Y = Y, h = h))^2)
 })
 
 # Error curve
-plot(hGrid, error, type = "l")
-rug(hGrid)
-abline(v = hGrid[which.min(error)], col = 2)
+plot(h_grid, error, type = "l")
+rug(h_grid)
+abline(v = h_grid[which.min(error)], col = 2)
 
 ## ----bwd-3--------------------------------------------------------------------
 # Generate some data to test the implementation
@@ -459,12 +459,12 @@ eps <- rnorm(n, sd = 2)
 m <- function(x) x^2 + sin(x)
 X <- rnorm(n, sd = 1.5)
 Y <- m(X) + eps
-xGrid <- seq(-10, 10, l = 500)
+x_grid <- seq(-10, 10, l = 500)
 
 # Objective function
-cvNW <- function(X, Y, h, K = dnorm) {
+cv_nw <- function(X, Y, h, K = dnorm) {
 
-  sum(((Y - mNW(x = X, X = X, Y = Y, h = h, K = K)) /
+  sum(((Y - m_nw(x = X, X = X, Y = Y, h = h, K = K)) /
          (1 - K(0) / colSums(K(outer(X, X, "-") / h))))^2)
   # Beware: outer() is not very memory-friendly!
 
@@ -475,7 +475,7 @@ bw.cv.grid <- function(X, Y,
                        h.grid = diff(range(X)) * (seq(0.1, 1, l = 200))^2,
                        K = dnorm, plot.cv = FALSE) {
 
-	obj <- sapply(h.grid, function(h) cvNW(X = X, Y = Y, h = h, K = K))
+  obj <- sapply(h.grid, function(h) cv_nw(X = X, Y = Y, h = h, K = K))
   h <- h.grid[which.min(obj)]
   if (plot.cv) {
     plot(h.grid, obj, type = "o")
@@ -487,14 +487,14 @@ bw.cv.grid <- function(X, Y,
 }
 
 # Bandwidth
-hCV <- bw.cv.grid(X = X, Y = Y, plot.cv = TRUE)
-hCV
+h_cv <- bw.cv.grid(X = X, Y = Y, plot.cv = TRUE)
+h_cv
 
 # Plot result
 plot(X, Y)
 rug(X, side = 1); rug(Y, side = 2)
-lines(xGrid, m(xGrid), col = 1)
-lines(xGrid, mNW(x = xGrid, X = X, Y = Y, h = hCV), col = 2)
+lines(x_grid, m(x_grid), col = 1)
+lines(x_grid, m_nw(x = x_grid, X = X, Y = Y, h = h_cv), col = 2)
 legend("top", legend = c("True regression", "Nadaraya-Watson"),
        lwd = 2, col = 1:2)
 
@@ -528,15 +528,15 @@ kre0
 plot(kre0$eval$X, kre0$mean)
 
 # The evaluation points can be changed using "exdat"
-kre0 <- np::npreg(bw0, exdat = xGrid)
+kre0 <- np::npreg(bw0, exdat = x_grid)
 
 # Plot directly the fit via plot() -- it employs different evaluation points
 # than exdat
 plot(kre0, col = 2, type = "o")
 points(X, Y)
 rug(X, side = 1); rug(Y, side = 2)
-lines(xGrid, m(xGrid), col = 1)
-lines(kre0$eval$xGrid, kre0$mean, col = 3, type = "o", pch = 16, cex = 0.5)
+lines(x_grid, m(x_grid), col = 1)
+lines(kre0$eval$x_grid, kre0$mean, col = 3, type = "o", pch = 16, cex = 0.5)
 # Using the evaluation points
 
 # Local linear fit -- find first the CV bandwidth
@@ -544,14 +544,14 @@ bw1 <- np::npregbw(formula = Y ~ X, regtype = "ll")
 # regtype = "ll" stands for "local linear", "lc" for "local constant"
 
 # Local linear fit
-kre1 <- np::npreg(bw1, exdat = xGrid)
+kre1 <- np::npreg(bw1, exdat = x_grid)
 
 # Comparison
 plot(X, Y)
 rug(X, side = 1); rug(Y, side = 2)
-lines(xGrid, m(xGrid), col = 1)
-lines(kre0$eval$xGrid, kre0$mean, col = 2)
-lines(kre1$eval$xGrid, kre1$mean, col = 3)
+lines(x_grid, m(x_grid), col = 1)
+lines(kre0$eval$x_grid, kre0$mean, col = 2)
+lines(kre1$eval$x_grid, kre1$mean, col = 3)
 legend("top", legend = c("True regression", "Nadaraya-Watson", "Local linear"),
        lwd = 2, col = 1:3)
 
@@ -563,25 +563,25 @@ eps <- rnorm(2 * n, sd = 2)
 m <- function(x) x^2 * sin(x)
 X <- c(rnorm(n, mean = -2, sd = 0.5), rnorm(n, mean = 2, sd = 0.5))
 Y <- m(X) + eps
-xGrid <- seq(-10, 10, l = 500)
+x_grid <- seq(-10, 10, l = 500)
 
 # Constant bandwidth
 bwc <- np::npregbw(formula = Y ~ X, bwtype = "fixed", regtype = "ll")
-krec <- np::npreg(bwc, exdat = xGrid)
+krec <- np::npreg(bwc, exdat = x_grid)
 
 # Variable bandwidths
 bwg <- np::npregbw(formula = Y ~ X, bwtype = "generalized_nn", regtype = "ll")
-kreg <- np::npreg(bwg, exdat = xGrid)
+kreg <- np::npreg(bwg, exdat = x_grid)
 bwa <- np::npregbw(formula = Y ~ X, bwtype = "adaptive_nn", regtype = "ll")
-krea <- np::npreg(bwa, exdat = xGrid)
+krea <- np::npreg(bwa, exdat = x_grid)
 
 # Comparison
 plot(X, Y)
 rug(X, side = 1); rug(Y, side = 2)
-lines(xGrid, m(xGrid), col = 1)
-lines(krec$eval$xGrid, krec$mean, col = 2)
-lines(kreg$eval$xGrid, kreg$mean, col = 3)
-lines(krea$eval$xGrid, krea$mean, col = 4)
+lines(x_grid, m(x_grid), col = 1)
+lines(krec$eval$x_grid, krec$mean, col = 2)
+lines(kreg$eval$x_grid, kreg$mean, col = 3)
+lines(krea$eval$x_grid, krea$mean, col = 4)
 legend("top", legend = c("True regression", "Fixed", "Generalized NN",
                          "Adaptive NN"),
        lwd = 2, col = 1:4)
@@ -598,17 +598,17 @@ legend("top", legend = c("True regression", "Fixed", "Generalized NN",
 ## ----mult-3, fig.margin = FALSE, fig.show = 'hold'----------------------------
 # Bandwidth by CV for local linear estimator -- a product kernel with 4
 # bandwidths. Employs 4 random starts for minimizing the CV surface
-bwWine <- np::npregbw(formula = Price ~ Age + WinterRain + AGST + HarvestRain,
-                      data = wine, regtype = "ll")
-bwWine
+bw_wine <- np::npregbw(formula = Price ~ Age + WinterRain + AGST + HarvestRain,
+                       data = wine, regtype = "ll")
+bw_wine
 
 # Regression
-fitWine <- np::npreg(bwWine)
-summary(fitWine)
+fit_wine <- np::npreg(bw_wine)
+summary(fit_wine)
 
 # Plot marginal effects of each predictor on the response (the rest of
 # predictors are fixed to their marginal medians)
-plot(fitWine)
+plot(fit_wine)
 # Therefore:
 # - Age is positively related to Price (almost linearly)
 # - WinterRain is positively related to Price (with a subtle nonlinearity)
@@ -619,18 +619,18 @@ plot(fitWine)
 ## ----mult-4, fig.margin = FALSE, fig.asp = 1/2--------------------------------
 # Bandwidth by CV for local linear estimator
 # Recall that Species is a factor!
-bwIris <- np::npregbw(formula = Petal.Length ~ Sepal.Width + Species,
-                      data = iris, regtype = "ll")
-bwIris
+bw_iris <- np::npregbw(formula = Petal.Length ~ Sepal.Width + Species,
+                       data = iris, regtype = "ll")
+bw_iris
 # Product kernel with 2 bandwidths
 
 # Regression
-fitIris <- np::npreg(bwIris)
-summary(fitIris)
+fit_iris <- np::npreg(bw_iris)
+summary(fit_iris)
 
 # Plot marginal effects of each predictor on the response
 par(mfrow = c(1, 2))
-plot(fitIris, plot.par.mfrow = FALSE)
+plot(fit_iris, plot.par.mfrow = FALSE)
 # Options for the plot method for np::npreg available at ?np::npplot
 # For example, xq = 0.5 (default) indicates that all the predictors are set to
 # their medians for computing the marginal effects
@@ -645,42 +645,42 @@ data(oecdpanel, package = "np")
 
 # Bandwidth by CV for local constant -- use only two starts to reduce the
 # computation time
-bwOECD <- np::npregbw(formula = growth ~ factor(oecd) + ordered(year) +
-                        initgdp + popgro + inv + humancap, data = oecdpanel,
-                      regtype = "lc", nmulti = 2)
-bwOECD
+bw_oecd <- np::npregbw(formula = growth ~ factor(oecd) + ordered(year) +
+                         initgdp + popgro + inv + humancap, data = oecdpanel,
+                       regtype = "lc", nmulti = 2)
+bw_oecd
 
 # Regression
-fitOECD <- np::npreg(bwOECD)
-summary(fitOECD)
+fit_oecd <- np::npreg(bw_oecd)
+summary(fit_oecd)
 
 # Plot marginal effects of each predictor
 par(mfrow = c(2, 3))
-plot(fitOECD, plot.par.mfrow = FALSE)
+plot(fit_oecd, plot.par.mfrow = FALSE)
 
 ## ----predci, fig.fullwidth = TRUE, fig.margin = FALSE, fig.asp = 2/3----------
 # Asymptotic confidence bands for the marginal effects of each predictor on the
 # response
 par(mfrow = c(2, 3))
-plot(fitOECD, plot.errors.method = "asymptotic", common.scale = FALSE,
+plot(fit_oecd, plot.errors.method = "asymptotic", common.scale = FALSE,
      plot.par.mfrow = FALSE)
 
 # Bootstrap confidence bands
 # They take more time to compute because a resampling + refitting takes place
 par(mfrow = c(2, 3))
-plot(fitOECD, plot.errors.method = "bootstrap", plot.par.mfrow = FALSE)
+plot(fit_oecd, plot.errors.method = "bootstrap", plot.par.mfrow = FALSE)
 
 # The asymptotic standard error associated with the regression evaluated at the
 # evaluation points are in $merr
-head(fitOECD$merr)
+head(fit_oecd$merr)
 
 # Recall that in $mean we had the regression evaluated at the evaluation points,
 # by default the sample of the predictors, so in this case the same as the
 # fitted values
-head(fitOECD$mean)
+head(fit_oecd$mean)
 
 # Prediction for the first 3 points + standard errors
-pred <- predict(fitOECD, newdata = oecdpanel[1:3, ], se.fit = TRUE)
+pred <- predict(fit_oecd, newdata = oecdpanel[1:3, ], se.fit = TRUE)
 
 # Approximate (based on assuming asymptotic normality) 100(1 - alpha)% CI for
 # the conditional mean of the first 3 points
@@ -703,7 +703,7 @@ x <- seq(-3, 3, l = 501)
 # Approach 1: optimize the weighted log-likelihood through the workhorse
 # function underneath glm, glm.fit
 suppressWarnings(
-  fitGlm <- sapply(x, function(x) {
+  fit_glm <- sapply(x, function(x) {
     K <- dnorm(x = x, mean = X, sd = h)
     glm.fit(x = cbind(1, X - x), y = Y, weights = K,
             family = binomial())$coefficients[1]
@@ -712,7 +712,7 @@ suppressWarnings(
 
 # Approach 2: optimize directly the weighted log-likelihood
 suppressWarnings(
-  fitNlm <- sapply(x, function(x) {
+  fit_nlm <- sapply(x, function(x) {
     K <- dnorm(x = x, mean = X, sd = h)
     nlm(f = function(beta) {
       -sum(K * (Y * (beta[1] + beta[2] * (X - x)) -
@@ -723,14 +723,14 @@ suppressWarnings(
 
 # Approach 3: employ locfit::locfit
 # Bandwidth cannot be controlled explicitly -- only through nn in ?lp
-fitLocfit <- locfit::locfit(Y ~ locfit::lp(X, deg = 1, nn = h),
-                            family = "binomial", kern = "gauss")
+fit_locfit <- locfit::locfit(Y ~ locfit::lp(X, deg = 1, nn = h),
+                             family = "binomial", kern = "gauss")
 
 # Compare fits
 plot(x, p(x), ylim = c(0, 1.5), type = "l", lwd = 2)
-lines(x, logistic(fitGlm), col = 2)
-lines(x, logistic(fitNlm), col = 3, lty = 2)
-plot(fitLocfit, add = TRUE, col = 4)
+lines(x, logistic(fit_glm), col = 2)
+lines(x, logistic(fit_nlm), col = 3, lty = 2)
+plot(fit_locfit, add = TRUE, col = 4)
 legend("topright", legend = c("p(x)", "glm", "nlm", "locfit"), lwd = 2,
        col = c(1, 2, 3, 4), lty = c(1, 1, 2, 1))
 

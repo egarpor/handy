@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/NP-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 7.0.1
+## Version: 7.0.3
 ## -----------------------------------------------------------------------------
 
 ## ----mult-1, eval = knitr:::is_html_output(), cache = TRUE--------------------
@@ -31,7 +31,7 @@ rgl::surface3d(x = x_grid, y = y_grid,
 
 # Local constant fit
 
-# An alternative for calling np::npregbw without formula
+# An alternative for calling np::npregbw() without formula
 bw0 <- np::npregbw(xdat = X, ydat = Y, regtype = "lc")
 kre0 <- np::npreg(bws = bw0, exdat = xy_grid) # Evaluation grid is now a matrix
 rgl::surface3d(x = x_grid, y = y_grid,
@@ -130,7 +130,7 @@ summary(fit_iris)
 # Plot marginal effects (for quantile 0.5) of each predictor on the response
 par(mfrow = c(1, 2))
 plot(fit_iris, plot.par.mfrow = FALSE)
-# Options for the plot method for np::npreg can be seen at ?np::npplot
+# Options for the plot method for np::npreg() can be seen at ?np::npplot
 
 # Plot marginal effects (for quantile 0.9) of each predictor on the response
 par(mfrow = c(1, 2))
@@ -257,7 +257,7 @@ head(npplot_qua$r1$merr)
 
 ## ----predci-4-----------------------------------------------------------------
 # Function to predict and compute bootstrap confidence intervals for m(x). Takes
-# as main arguments a np::npreg object (npfit) and the values of the predictors
+# as main arguments a np::npreg() object (npfit) and the values of the predictors
 # where to carry out prediction (exdat). Requires that exdat is a data.frame of
 # the same type than the one used for the predictors (e.g., there will be an
 # error if one variable appears as a factor for computing npfit and then is
@@ -320,12 +320,12 @@ np_pred_CI <- function(npfit, exdat, B = 200, conf = 0.95,
 }
 
 # Obtain predictions and confidence intervals along a fine grid, using the
-# same seed employed by np::npplot for proper comparison
+# same seed employed by np::npplot() for proper comparison
 set.seed(42)
 ci1 <- np_pred_CI(npfit = fit1, B = B, exdat = seq(5, 10, by = 0.01),
                   type_CI = "quantiles")
 
-# Reconstruction of np::npplot's figure -- the curves coincide perfectly
+# Reconstruction of np::npplot()'s figure -- the curves coincide perfectly
 plot(fit1, plot.errors.method = "bootstrap", plot.errors.type = "quantiles",
      plot.errors.boot.num = B, plot.errors.style = "bar", lwd = 3)
 lines(npplot_qua$r1$eval[, 1], npplot_qua$r1$mean + npplot_qua$r1$merr[, 1],
@@ -336,7 +336,7 @@ lines(ci1$exdat, ci1$m_hat, col = 3)
 lines(ci1$exdat, ci1$lwr, col = 4)
 lines(ci1$exdat, ci1$upr, col = 4)
 
-# But np_pred_CI is also valid for regression models with several predictors!
+# But np_pred_CI() is also valid for regression models with several predictors!
 # An example with bivariate local linear regression with CV bandwidth
 bw2 <- np::npregbw(formula = growth ~ initgdp + popgro, data = oecdpanel,
                    regtype = "ll")
@@ -385,7 +385,7 @@ h <- 0.25
 x <- seq(-3, 3, l = 501)
 
 # Approach 1: optimize the weighted log-likelihood through the workhorse
-# function underneath glm, glm.fit
+# function underneath glm(), glm.fit()
 suppressWarnings(
   fit_glm <- sapply(x, function(x) {
     K <- dnorm(x = x, mean = X, sd = h)
@@ -405,10 +405,10 @@ suppressWarnings(
   })
 )
 
-# Approach 3: employ locfit::locfit
-# CAREFUL: locfit::locfit uses a different internal parametrization for h!
+# Approach 3: employ locfit::locfit()
+# CAREFUL: locfit::locfit() uses a different internal parametrization for h!
 # As it can be seen, the bandwidths in approaches 1-2 and approach 3 do NOT
-# give the same results! With h = 0.75 in locfit::locfit the fit is close
+# give the same results! With h = 0.75 in locfit::locfit() the fit is close
 # to the previous ones (done for h = 0.25), but not exactly the same...
 fit_locfit <- locfit::locfit(Y ~ locfit::lp(X, deg = 1, h = 0.75),
                              family = "binomial", kern = "gauss")

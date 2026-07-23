@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/NP-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 7.0.1
+## Version: 7.0.3
 ## -----------------------------------------------------------------------------
 
 ## ----ks-1, fig.cap = '(ref:ks-1-title)'---------------------------------------
@@ -66,7 +66,7 @@ x <- rpois(n = n, lambda = 5)
 # distribution is discrete. Rejects (!?) giving a warning message
 ks.test(x = x, y = "ppois", lambda = 5)
 
-# We rely on dgof::ks.test, which works as stats::ks.test if the "y" argument
+# We rely on dgof::ks.test(), which works as stats::ks.test() if the "y" argument
 # is not marked as a "stepfun" object, the way the dgof package codifies
 # discrete distribution functions
 
@@ -131,7 +131,7 @@ x <- rpois(n = n, lambda = 5)
 # distribution is discrete. Rejects (!?) without giving a warning message
 goftest::cvm.test(x = x, null = "ppois", lambda = 5)
 
-# We rely on dgof::cvm.test and run a Cramér-von Mises test for H_0: F = Pois(5)
+# We rely on dgof::cvm.test() and run a Cramér-von Mises test for H_0: F = Pois(5)
 # adapted for discrete data, with data coming from a Pois(5)
 x_eval <- 0:20
 ppois_stepfun <- stepfun(x = x_eval, y = c(0, ppois(q = x_eval, lambda = 5)))
@@ -158,7 +158,7 @@ x <- rpois(n = n, lambda = 5)
 # distribution is discrete. Rejects (!?) without giving a warning message
 goftest::ad.test(x = x, null = "ppois", lambda = 5)
 
-# We rely on dgof::cvm.test and run an Anderson-Darling test for H_0: F = Pois(5)
+# We rely on dgof::cvm.test() and run an Anderson-Darling test for H_0: F = Pois(5)
 # adapted for discrete data, with data coming from a Pois(5)
 x_eval <- 0:20
 ppois_stepfun <- stepfun(x = x_eval, y = c(0, ppois(q = x_eval, lambda = 5)))
@@ -263,7 +263,7 @@ cvm_exp_gof <- function(x, B = 5e3, plot_boot = TRUE) {
   # Estimate of theta -- MODIFY DEPENDING ON THE PROBLEM
   theta_hat <- 1 / mean(x)
 
-  # Perform bootstrap resampling with the aid of boot::boot
+  # Perform bootstrap resampling with the aid of boot::boot()
   Tn_star <- boot::boot(data = x, statistic = Tn, sim = "parametric",
                         ran.gen = r_mod, mle = theta_hat, R = B)
 
@@ -346,7 +346,7 @@ cvm_nm_gof <- function(x, m, B = 1e3, plot_boot = TRUE) {
   # Estimate of theta
   theta_hat <- nor1mix::norMixEM(x = x, m = m, trace = 0)
 
-  # Perform bootstrap resampling with the aid of boot::boot
+  # Perform bootstrap resampling with the aid of boot::boot()
   Tn_star <- boot::boot(data = x, statistic = Tn, sim = "parametric",
                         ran.gen = r_mod, mle = theta_hat, R = B)
 
@@ -608,7 +608,7 @@ perm_comp_test <- function(x, y, B = 1e3, plot_boot = TRUE) {
 
   }
 
-  # Perform permutation resampling with the aid of boot::boot
+  # Perform permutation resampling with the aid of boot::boot()
   Tn_star <- boot::boot(data = c(x, y), statistic = Tn,
                         sim = "permutation", R = B)
 
@@ -770,7 +770,7 @@ perm_ind_test <- function(x, B = 1e3, plot_boot = TRUE) {
 
   }
 
-  # Perform permutation resampling with the aid of boot::boot
+  # Perform permutation resampling with the aid of boot::boot()
   Tn_star <- boot::boot(data = x, statistic = Tn, sim = "permutation", R = B)
 
   # Test information -- MODIFY DEPENDING ON THE PROBLEM

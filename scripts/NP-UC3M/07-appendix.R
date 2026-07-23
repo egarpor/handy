@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/NP-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 7.0.1
+## Version: 7.0.3
 ## -----------------------------------------------------------------------------
 
 ## ----ci-1, fig.cap = '(ref:ci-1-title)', fig.margin = FALSE-------------------
@@ -137,8 +137,8 @@ y_exp <- -0.5 + 0.5 * exp(x2) + x3 + eps
 data_animation <- data.frame(x1 = x1, x2 = x2, y_lin = y_lin,
                              y_qua = y_qua, y_exp = y_exp)
 
-# Call lm
-# lm employs formula = response ~ predictor1 + predictor2 + ...
+# Call lm()
+# lm() employs formula = response ~ predictor1 + predictor2 + ...
 # (names according to the data frame names) for denoting the regression
 # to be done
 mod <- lm(y_lin ~ x1 + x2, data = data_animation)
@@ -177,8 +177,8 @@ y3 <- rbinom(50, size = 1, prob = 1 / (1 + exp(-y3)))
 data_mle <- data.frame(x = x, y1 = y1, y2 = y2, y3 = y3)
 
 ## ----glm-2--------------------------------------------------------------------
-# Call glm
-# glm employs formula = response ~ predictor1 + predictor2 + ...
+# Call glm()
+# glm() employs formula = response ~ predictor1 + predictor2 + ...
 # (names according to the data frame names) for denoting the regression
 # to be done. We need to specify family = "binomial" to make a
 # logistic regression

@@ -5,35 +5,8 @@
 ## Link: https://egarpor.github.io/PM-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 6.0.1
+## Version: 6.1.0
 ## -----------------------------------------------------------------------------
-
-## ----norms-3, echo = FALSE, eval = knitr:::is_html_output()-------------------
-# Graphing function
-M <- plot3D::mesh(x = seq(0, 1, l = 20), y = seq(-pi, pi, l = 4 * 4 + 1))
-x <- M$x
-y <- M$y
-graph <- function(r, f = 1, col, ...) {
-
-  plot3Drgl::surf3Drgl(f * sign(x) * (x^2)^(1/r),
-                       f * (1 - x^2)^(1/r) * sign(cos(y)) * (cos(y)^2)^(1/r),
-                       f * (1 - x^2)^(1/r) * sign(sin(y)) * (sin(y)^2)^(1/r),
-                       smooth = FALSE, lighting = FALSE, col = col,
-                       alpha = 0.35, border = "black", ...)
-
-}
-
-# Plot
-graph(r = 3, f = 1, col = "green", xlim = c(-1.25, 1.25),
-      ylim = c(-1.25, 1.25), zlim = c(-1.25, 1.25))
-graph(r = 2, f = 1, col = "blue", add = TRUE)
-graph(r = 1, f = 1, col = "red", add = TRUE)
-rgl::par3d(userMatrix = matrix(c(0.30811620, -0.95120299, -0.01665032, 0,
-                                 0.09989159, 0.01494217, 0.99488610, 0,
-                                 -0.94608986, -0.30820376, 0.09962107, 0,
-                                 0, 0, 0, 1),
-                               nrow = 4, ncol = 4, byrow = TRUE))
-rgl::rglwidget()
 
 ## ----shrinkage----------------------------------------------------------------
 # Load data -- baseball players statistics
@@ -44,11 +17,10 @@ Hitters <- na.omit(Hitters)
 
 # The glmnet function works with the design matrix of predictors (without
 # the ones). This can be obtained easily through model.matrix()
-x <- model.matrix(Salary ~ 0 + ., data = Hitters)
-# 0 + to exclude a column of 1's for the intercept, since the intercept will be
-# added by default in glmnet::glmnet and if we do not exclude it here we will
-# end with two intercepts, one of them resulting in NA. In the newer versions of
-# glmnet this step is luckily not necessary
+x <- model.matrix(Salary ~ ., data = Hitters)[, -1]
+# [, -1] to remove the column of 1's associated with the intercept, since the
+# intercept will be added by default in glmnet::glmnet and if we do not exclude
+# it here we will end with two intercepts in the fit, one of them being NA.
 
 # Interestingly, note that in Hitters there are two-level factors and these
 # are automatically transformed into dummy variables in x -- the main advantage
@@ -60,23 +32,27 @@ head(x[, 14:19])
 y <- Hitters$Salary
 
 ## ----modelmatrix--------------------------------------------------------------
-# Data with NA in the first observation
-data_na <- data.frame("x1" = rnorm(3), "x2" = rnorm(3), "y" = rnorm(3))
+# Data with NA in the first observation and factors with two levels
+data_na <- data.frame("x1" = rnorm(3), "x2" = factor(c("A", "B", "A")),
+                      "x3" = factor(c("F", "F", "M")), "y" = rnorm(3))
 data_na$x1[1] <- NA
 
 # The first observation disappears!
+model.matrix(y ~ ., data = data_na)
+
+# Still removes NA's
+model.matrix(y ~ ., data = data_na, na.action = "na.pass")
+
+# Does not remove NA's
+model.matrix.lm(y ~ ., data = data_na, na.action = "na.pass")
+
+# If y ~ 0 + ., the first factor gets two dummies instead of one!
 model.matrix(y ~ 0 + ., data = data_na)
-
-# Still ignores NA's
-model.matrix(y ~ 0 + ., data = data_na, na.action = "na.pass")
-
-# Does not ignore NA's
-model.matrix.lm(y ~ 0 + ., data = data_na, na.action = "na.pass")
 
 ## ----ridge-1------------------------------------------------------------------
 # Call to the main function -- use alpha = 0 for ridge regression
 library(glmnet)
-ridgeMod <- glmnet(x = x, y = y, alpha = 0)
+ridge_mod <- glmnet(x = x, y = y, alpha = 0)
 # By default, it computes the ridge solution over a set of lambdas
 # automatically chosen. It also standardizes the variables by default to make
 # the model fitting, since the penalization is scale-sensitive. Importantly,
@@ -84,60 +60,61 @@ ridgeMod <- glmnet(x = x, y = y, alpha = 0)
 
 # Plot of the solution path -- gives the value of the coefficients for different
 # measures in xvar (penalization imposed to the model or fitness)
-plot(ridgeMod, xvar = "norm", label = TRUE)
+plot(ridge_mod, xvar = "norm", label = TRUE)
 # xvar = "norm" is the default: L1 norm of the coefficients sum_j abs(beta_j)
 
 # Versus lambda
-plot(ridgeMod, label = TRUE, xvar = "lambda")
+plot(ridge_mod, label = TRUE, xvar = "lambda")
 
 # Versus the percentage of deviance explained -- this is a generalization of the
 # R^2 for generalized linear models. Since we have a linear model, this is the
 # same as the R^2
-plot(ridgeMod, label = TRUE, xvar = "dev")
+plot(ridge_mod, label = TRUE, xvar = "dev")
 # The maximum R^2 is slightly above 0.5
 
 # Indeed, we can see that R^2 = 0.5461
-summary(lm(Salary ~., data = Hitters))$r.squared
+summary(lm(Salary ~ ., data = Hitters))$r.squared
 
-# Some persistently important predictors are 16, 14, and 15
-colnames(x)[c(16, 14, 15)]
+# Some persistently important predictors are 15, 14, and 19
+colnames(x)[c(15, 14, 19)]
+# Dummies associated to league and division are important
 
 # What is inside glmnet's output?
-names(ridgeMod)
+names(ridge_mod)
 
 # lambda versus R^2 -- fitness decreases when sparsity is introduced, in
 # in exchange of better variable interpretation and avoidance of overfitting
-plot(log(ridgeMod$lambda), ridgeMod$dev.ratio, type = "l",
-     xlab = "log(lambda)", ylab = "R2")
-ridgeMod$dev.ratio[length(ridgeMod$dev.ratio)]
+plot(-log(ridge_mod$lambda), ridge_mod$dev.ratio, type = "l",
+     xlab = "-log(lambda)", ylab = "R2")
+ridge_mod$dev.ratio[length(ridge_mod$dev.ratio)]
 # Slightly different to lm's because it compromises accuracy for speed
 
 # The coefficients for different values of lambda are given in $a0 (intercepts)
 # and $beta (slopes) or, alternatively, both in coef(ridgeMod)
-length(ridgeMod$a0)
-dim(ridgeMod$beta)
-length(ridgeMod$lambda) # 100 lambda's were automatically chosen
+length(ridge_mod$a0)
+dim(ridge_mod$beta)
+length(ridge_mod$lambda) # 100 lambda's were automatically chosen
 
-# Inspecting the coefficients associated with the 50th lambda
-coef(ridgeMod)[, 50]
-ridgeMod$lambda[50]
+# Estimated coefficients for the 50th value of lambda (includes intercept also)
+coef(ridge_mod)[, 50]
+ridge_mod$lambda[50]
 
 # Zoom in path solution
-plot(ridgeMod, label = TRUE, xvar = "lambda",
-     xlim = log(ridgeMod$lambda[50]) + c(-2, 2), ylim = c(-30, 10))
-abline(v = log(ridgeMod$lambda[50]))
-points(rep(log(ridgeMod$lambda[50]), nrow(ridgeMod$beta)), ridgeMod$beta[, 50],
-       pch = 16, col = 1:6)
+plot(ridge_mod, label = TRUE, xvar = "lambda",
+     xlim = -log(ridge_mod$lambda[50]) + c(-2, 2), ylim = c(-30, 10))
+abline(v = -log(ridge_mod$lambda[50]))
+points(rep(-log(ridge_mod$lambda[50]), nrow(ridge_mod$beta)),
+       ridge_mod$beta[, 50], pch = 16, col = 1:6)
 
 # The squared l2-norm of the coefficients decreases as lambda increases
-plot(log(ridgeMod$lambda), sqrt(colSums(ridgeMod$beta^2)), type = "l",
-     xlab = "log(lambda)", ylab = "l2 norm")
+plot(-log(ridge_mod$lambda), sqrt(colSums(ridge_mod$beta^2)), type = "l",
+     xlab = "-log(lambda)", ylab = "l2 norm")
 
 ## ----ridge-2------------------------------------------------------------------
 # If we want, we can choose manually the grid of penalty parameters to explore
 # The grid should be descending
-ridgeMod2 <- glmnet(x = x, y = y, alpha = 0, lambda = 100:1)
-plot(ridgeMod2, label = TRUE, xvar = "lambda") # Not a good choice!
+ridge_mod2 <- glmnet(x = x, y = y, alpha = 0, lambda = 100:1)
+plot(ridge_mod2, label = TRUE, xvar = "lambda") # Not a good choice!
 
 # Lambda is a tuning parameter that can be chosen by cross-validation, using as
 # error the MSE (other possible error can be considered for generalized models
@@ -145,77 +122,92 @@ plot(ridgeMod2, label = TRUE, xvar = "lambda") # Not a good choice!
 
 # 10-fold cross-validation. Change the seed for a different result
 set.seed(12345)
-kcvRidge <- cv.glmnet(x = x, y = y, alpha = 0, nfolds = 10)
+kcv_ridge <- cv.glmnet(x = x, y = y, alpha = 0, nfolds = 10)
 
 # The lambda that minimizes the CV error is
-kcvRidge$lambda.min
+kcv_ridge$lambda.min
 
 # Equivalent to
-indMin <- which.min(kcvRidge$cvm)
-kcvRidge$lambda[indMin]
+ind_min <- which.min(kcv_ridge$cvm)
+kcv_ridge$lambda[ind_min]
 
 # The minimum CV error
-kcvRidge$cvm[indMin]
-min(kcvRidge$cvm)
+kcv_ridge$cvm[ind_min]
+min(kcv_ridge$cvm)
 
 # Potential problem! Minimum occurs at one extreme of the lambda grid in which
 # CV is done. The grid was automatically selected, but can be manually inputted
-range(kcvRidge$lambda)
-lambdaGrid <- 10^seq(log10(kcvRidge$lambda[1]), log10(0.1),
-                     length.out = 150) # log-spaced grid
-kcvRidge2 <- cv.glmnet(x = x, y = y, nfolds = 10, alpha = 0,
-                       lambda = lambdaGrid)
+range(kcv_ridge$lambda)
+lambda_grid <- 10^seq(log10(kcv_ridge$lambda[1]), log10(0.1),
+                      length.out = 150) # log-spaced grid
+kcv_ridge2 <- cv.glmnet(x = x, y = y, nfolds = 10, alpha = 0,
+                        lambda = lambda_grid)
 
 # Much better
-plot(kcvRidge2)
-kcvRidge2$lambda.min
+plot(kcv_ridge2)
+kcv_ridge2$lambda.min
 
 # But the CV curve is random, since it depends on the sample. Its variability
 # can be estimated by considering the CV curves of each fold. An alternative
 # approach to select lambda is to choose the largest within one standard
 # deviation of the minimum error, in order to favor simplicity of the model
 # around the optimal lambda value. This is known as the "one standard error rule"
-kcvRidge2$lambda.1se
+kcv_ridge2$lambda.1se
 
 # Location of both optimal lambdas in the CV loss function in dashed vertical
 # lines, and lowest CV error and lowest CV error + one standard error
-plot(kcvRidge2)
-indMin2 <- which.min(kcvRidge2$cvm)
-abline(h = kcvRidge2$cvm[indMin2] + c(0, kcvRidge2$cvsd[indMin2]))
+plot(kcv_ridge2)
+ind_min2 <- which.min(kcv_ridge2$cvm)
+abline(h = kcv_ridge2$cvm[ind_min2] + c(0, kcv_ridge2$cvsd[ind_min2]))
 # The consideration of the one standard error rule for selecting lambda makes
 # special sense when the CV function is quite flat around the minimum (hence an
 # overpenalization that gives more sparsity does not affect so much the CV loss)
 
 # Leave-one-out cross-validation. More computationally intense but completely
 # objective in the choice of the fold-assignment
-ncvRidge <- cv.glmnet(x = x, y = y, alpha = 0, nfolds = nrow(Hitters),
-                      lambda = lambdaGrid)
+ncv_ridge <- cv.glmnet(x = x, y = y, alpha = 0, nfolds = nrow(Hitters),
+                       lambda = lambda_grid)
 
 # Location of both optimal lambdas in the CV loss function
-plot(ncvRidge)
+plot(ncv_ridge)
+
+# By default, cv.glmnet randomly allocates observations to folds. Passing foldid
+# uses the supplied partition instead to enable running cv.glmnet several times
+# on the same folds so that the CV errors are directly comparable. Must be a
+# vector of length n with integer fold labels in 1:nfolds
+foldid <- sample(rep(1:10, length.out = nrow(Hitters)))
+kcv_ridge_foldid <- cv.glmnet(x = x, y = y, alpha = 0, foldid = foldid,
+                              lambda = lambda_grid)
+kcv_lasso_foldid <- cv.glmnet(x = x, y = y, alpha = 1, foldid = foldid,
+                              lambda = lambda_grid)
+
+# Minimum CV errors are comparable because they come from the same folds
+min(kcv_ridge_foldid$cvm)
+min(kcv_lasso_foldid$cvm)
 
 ## ----ridge-3------------------------------------------------------------------
 # Inspect the best models (the glmnet fit is inside the output of cv.glmnet)
-plot(kcvRidge2$glmnet.fit, label = TRUE, xvar = "lambda")
-abline(v = log(c(kcvRidge2$lambda.min, kcvRidge2$lambda.1se)))
+plot(kcv_ridge2$glmnet.fit, label = TRUE, xvar = "lambda")
+abline(v = -log(c(kcv_ridge2$lambda.min, kcv_ridge2$lambda.1se)))
 
-# The model associated with `lambda.1se` (or any other lambda not included in the
+# The fit associated with lambda.1se (or any other lambda not included in the
 # original path solution -- obtained by an interpolation) can be retrieved with
-predict(kcvRidge2, type = "coefficients", s = kcvRidge2$lambda.1se)
+# coef() (includes intercept also)
+coef(kcv_ridge2, s = kcv_ridge2$lambda.1se)
 
-# Alternatively, we can use coef()
-coef(kcvRidge2, s = kcvRidge2$lambda.1se)
+# Alternatively, one can use
+predict(kcv_ridge2, type = "coefficients", s = kcv_ridge2$lambda.1se)
 
 # Predictions for the first two observations
-predict(kcvRidge2, type = "response", s = kcvRidge2$lambda.1se,
+predict(kcv_ridge2, type = "response", s = kcv_ridge2$lambda.1se,
         newx = x[1:2, ])
 
 # Predictions for the first observation, for all the lambdas. We can see how
 # the prediction for one observation changes according to lambda
-plot(log(kcvRidge2$lambda),
-     predict(kcvRidge2, type = "response", newx = x[1, , drop = FALSE],
-             s = kcvRidge2$lambda),
-     type = "l", xlab = "log(lambda)", ylab = " Prediction")
+plot(-log(kcv_ridge2$lambda),
+     predict(kcv_ridge2, type = "response", newx = x[1, , drop = FALSE],
+             s = kcv_ridge2$lambda),
+     type = "l", xlab = "-log(lambda)", ylab = " Prediction")
 
 ## ----ridge-4------------------------------------------------------------------
 # Random data
@@ -233,8 +225,8 @@ y <- scale(y, center = TRUE, scale = TRUE) * sqrt(n / (n - 1))
 # Unrestricted fit
 fit <- glmnet(x, y, alpha = 0, lambda = 0, intercept = TRUE,
               standardize = FALSE)
-beta0Hat <- rbind(fit$a0, fit$beta)
-beta0Hat
+beta0_hat <- rbind(fit$a0, fit$beta)
+beta0_hat
 
 # Unrestricted fit matches least squares -- but recall glmnet uses an
 # iterative method so it is inexact (convergence threshold thresh = 1e-7 by
@@ -249,47 +241,51 @@ solve(crossprod(X)) %*% t(X) %*% y
 lambda <- 2
 fit <- glmnet(x, y, alpha = 0, lambda = lambda / n, intercept = TRUE,
               standardize = FALSE, thresh = 1e-10)
-betaLambdaHat <- rbind(fit$a0, fit$beta)
-betaLambdaHat
+beta_lambda_hat <- rbind(fit$a0, fit$beta)
+beta_lambda_hat
 
 # Analytical form with intercept
 solve(crossprod(X) + diag(c(0, rep(lambda, p)))) %*% t(X) %*% y
 
 ## ----lasso-1------------------------------------------------------------------
 # Get the Hitters data back
-x <- model.matrix(Salary ~ 0 + ., data = Hitters)
+Hitters <- na.omit(Hitters)
+x <- model.matrix(Salary ~ ., data = Hitters)[, -1]
 y <- Hitters$Salary
 
 # Call to the main function -- use alpha = 1 for lasso regression (the default)
-lassoMod <- glmnet(x = x, y = y, alpha = 1)
+lasso_mod <- glmnet(x = x, y = y, alpha = 1)
 # Same defaults as before, same object structure
 
 # Plot of the solution path -- now the paths are not smooth when decreasing to
 # zero (they are zero exactly). This is a consequence of the l1 norm
-plot(lassoMod, xvar = "lambda", label = TRUE)
-# Some persistently important predictors are 16 and 14
+plot(lasso_mod, xvar = "lambda", label = TRUE)
+
+# Some persistently important predictors are 15, 14, and 19
+colnames(x)[c(15, 14, 19)]
+# Dummies associated to league and division are important
 
 # Versus the R^2 -- same maximum R^2 as before
-plot(lassoMod, label = TRUE, xvar = "dev")
+plot(lasso_mod, label = TRUE, xvar = "dev")
 
 # Now the l1-norm of the coefficients decreases as lambda increases
-plot(log(lassoMod$lambda), colSums(abs(lassoMod$beta)), type = "l",
-     xlab = "log(lambda)", ylab = "l1 norm")
+plot(-log(lasso_mod$lambda), colSums(abs(lasso_mod$beta)), type = "l",
+     xlab = "-log(lambda)", ylab = "l1 norm")
 
 # 10-fold cross-validation. Change the seed for a different result
 set.seed(12345)
-kcvLasso <- cv.glmnet(x = x, y = y, alpha = 1, nfolds = 10)
+kcv_lasso <- cv.glmnet(x = x, y = y, alpha = 1, nfolds = 10)
 
 # The lambda that minimizes the CV error
-kcvLasso$lambda.min
+kcv_lasso$lambda.min
 
 # The "one standard error rule" for lambda
-kcvLasso$lambda.1se
+kcv_lasso$lambda.1se
 
 # Location of both optimal lambdas in the CV loss function
-indMin <- which.min(kcvLasso$cvm)
-plot(kcvLasso)
-abline(h = kcvLasso$cvm[indMin] + c(0, kcvLasso$cvsd[indMin]))
+ind_min <- which.min(kcv_lasso$cvm)
+plot(kcv_lasso)
+abline(h = kcv_lasso$cvm[ind_min] + c(0, kcv_lasso$cvsd[ind_min]))
 # No problems now: the minimum does not occur at one extreme
 # Interesting: note that the numbers on top of the figure give the number of
 # coefficients *exactly* different from zero -- the number of predictors
@@ -297,46 +293,45 @@ abline(h = kcvLasso$cvm[indMin] + c(0, kcvLasso$cvsd[indMin]))
 # In this case, the one standard error rule makes also sense
 
 # Leave-one-out cross-validation
-lambdaGrid <- 10^seq(log10(kcvLasso$lambda[1]), log10(0.1),
-                     length.out = 150) # log-spaced grid
-ncvLasso <- cv.glmnet(x = x, y = y, alpha = 1, nfolds = nrow(Hitters),
-                      lambda = lambdaGrid)
+lambda_grid <- 10^seq(log10(kcv_lasso$lambda[1]), log10(0.1),
+                      length.out = 150) # log-spaced grid
+ncv_lasso <- cv.glmnet(x = x, y = y, alpha = 1, nfolds = nrow(Hitters),
+                       lambda = lambda_grid)
 
 # Location of both optimal lambdas in the CV loss function
-plot(ncvLasso)
+plot(ncv_lasso)
 
 ## ----lasso-2------------------------------------------------------------------
 # Inspect the best models
-plot(kcvLasso$glmnet.fit, label = TRUE, xvar = "lambda")
-abline(v = log(c(kcvLasso$lambda.min, kcvLasso$lambda.1se)))
+plot(kcv_lasso$glmnet.fit, label = TRUE, xvar = "lambda")
+abline(v = -log(c(kcv_lasso$lambda.min, kcv_lasso$lambda.1se)))
 
-# The model associated with `lambda.min` (or any other lambda not included in the
+# The model associated with lambda.min (or any other lambda not included in the
 # original path solution -- obtained by an interpolation) can be retrieved with
-predict(kcvLasso, type = "coefficients",
-        s = c(kcvLasso$lambda.min, kcvLasso$lambda.1se))
+coef(kcv_lasso, s = c(kcv_lasso$lambda.min, kcv_lasso$lambda.1se))
 
 # Predictions for the first two observations
-predict(kcvLasso, type = "response",
-        s = c(kcvLasso$lambda.min, kcvLasso$lambda.1se),
+predict(kcv_lasso, type = "response",
+        s = c(kcv_lasso$lambda.min, kcv_lasso$lambda.1se),
         newx = x[1:2, ])
 
 ## ----lasso-3------------------------------------------------------------------
 # We can use lasso for model selection!
-selPreds <- predict(kcvLasso, type = "coefficients",
-                    s = c(kcvLasso$lambda.min, kcvLasso$lambda.1se))[-1, ] != 0
-x1 <- x[, selPreds[, 1]]
-x2 <- x[, selPreds[, 2]]
+sel_preds <- coef(kcv_lasso, s = c(kcv_lasso$lambda.min,
+                                   kcv_lasso$lambda.1se))[-1, ] != 0
+x1 <- x[, sel_preds[, 1]]
+x2 <- x[, sel_preds[, 2]]
 
 # Least squares fit with variables selected by lasso
-modLassoSel1 <- lm(y ~ x1)
-modLassoSel2 <- lm(y ~ x2)
-summary(modLassoSel1)
-summary(modLassoSel2)
+mod_lasso_sel1 <- lm(y ~ x1)
+mod_lasso_sel2 <- lm(y ~ x2)
+summary(mod_lasso_sel1)
+summary(mod_lasso_sel2)
 
 # Comparison with stepwise selection
-modBIC <- MASS::stepAIC(lm(Salary ~ ., data = Hitters), k = log(nrow(Hitters)),
-                        trace = 0)
-summary(modBIC)
+mod_bic <- step(lm(Salary ~ ., data = Hitters), k = log(nrow(Hitters)),
+                trace = 0)
+summary(mod_bic)
 # The lasso variable selection is similar, although the model is slightly worse
 # in terms of adjusted R^2 and significance of the predictors. However, keep in
 # mind that lasso is solving a constrained least squares problem, so it is
@@ -347,18 +342,23 @@ summary(modBIC)
 
 # Another interesting possibility is to run a stepwise selection starting from
 # the set of predictors selected by lasso. In this search, it is important to
-# use direction = "both" (default) and define the scope argument adequately
-f <- formula(paste("Salary ~", paste(names(which(selPreds[, 2])),
-                                     collapse = " + ")))
-start <- lm(f, data = Hitters) # Model with predictors selected by lasso
-scope <- list(lower = lm(Salary ~ 1, data = Hitters), # No predictors
-              upper = lm(Salary ~ ., data = Hitters)) # All the predictors
-modBICFromLasso <- MASS::stepAIC(object = start, k = log(nrow(Hitters)),
-                                 scope = scope, trace = 0)
-summary(modBICFromLasso)
+# use direction = "both" (default) and define the scope argument adequately.
+# Work on a data frame whose columns ARE the design-matrix predictors (dummies
+# included) so that lasso-selected dummy names like "LeagueN" match actual
+# columns, and so that factor levels with spaces or unusual characters are
+# sanitized into valid R names by data.frame()
+hitters_dummies <- data.frame(Salary = y, x)
+sel_names <- names(hitters_dummies)[-1][sel_preds[, 2]]
+f <- reformulate(termlabels = sel_names, response = "Salary")
+start <- lm(f, data = hitters_dummies) # Model with predictors selected by lasso
+scope <- list(lower = ~ 1, # No predictors
+              upper = terms(Salary ~ ., data = hitters_dummies)) # All preds
+mod_bic_from_lasso <- step(object = start, k = log(nrow(hitters_dummies)),
+                           scope = scope, trace = 0)
+summary(mod_bic_from_lasso)
 
-# Comparison in terms of BIC, slight improvement with modBICFromLasso
-BIC(modLassoSel1, modLassoSel2, modBICFromLasso, modBIC)
+# Comparison in terms of BIC, slight improvement with mod_bic_from_lasso
+BIC(mod_lasso_sel1, mod_lasso_sel2, mod_bic_from_lasso, mod_bic)
 
 ## ----lasso-4, fig.cap = '(ref:lasso-4-title)'---------------------------------
 # Random data with predictors unrelated to the response
@@ -369,8 +369,8 @@ x <- matrix(rnorm(n * p), n, p)
 y <- 1 + rnorm(n)
 
 # CV
-lambdaGrid <- exp(seq(-10, 3, l = 200))
-plot(cv.glmnet(x = x, y = y, alpha = 1, nfolds = n, lambda = lambdaGrid))
+lambda_grid <- exp(seq(-10, 3, l = 200))
+plot(cv.glmnet(x = x, y = y, alpha = 1, nfolds = n, lambda = lambda_grid))
 
 ## ----constr-1-----------------------------------------------------------------
 # Simulate data
@@ -384,11 +384,11 @@ eps <- rnorm(n, sd = 0.5)
 y <- 1 + 2 * x1 - 3 * x2 + x3 + eps
 
 # Center the data and compute design matrix
-x1Cen <- x1 - mean(x1)
-x2Cen <- x2 - mean(x2)
-x3Cen <- x3 - mean(x3)
-yCen <- y - mean(y)
-X <- cbind(x1Cen, x2Cen, x3Cen)
+x1_cen <- x1 - mean(x1)
+x2_cen <- x2 - mean(x2)
+x3_cen <- x3 - mean(x3)
+y_cen <- y - mean(y)
+X <- cbind(x1_cen, x2_cen, x3_cen)
 
 # Linear restriction: use that
 # beta_1 + beta_2 + beta_3 = 0
@@ -400,7 +400,7 @@ c <- c(0, -3)
 
 # Fit model without intercept
 S <- solve(crossprod(X))
-beta_hat <- S %*% t(X) %*% yCen
+beta_hat <- S %*% t(X) %*% y_cen
 beta_hat
 
 # Restricted fit enforcing A * beta = c
@@ -453,41 +453,41 @@ summary(lm(Y[, 2] ~ X))
 # "I(Petal.Width + Petal.Length) ~ ..." and do one single regression
 
 # Predict Petal's measurements from Sepal's
-modIris <- lm(cbind(Petal.Width, Petal.Length) ~
+mod_iris <- lm(cbind(Petal.Width, Petal.Length) ~
                 Sepal.Length + Sepal.Width + Species, data = iris)
-summary(modIris)
+summary(mod_iris)
 
 # The fitted values and residuals are now matrices
-head(modIris$fitted.values)
-head(modIris$residuals)
+head(mod_iris$fitted.values)
+head(mod_iris$residuals)
 
 # The individual models
-modIris1 <- lm(Petal.Width ~Sepal.Length + Sepal.Width + Species, data = iris)
-modIris2 <- lm(Petal.Length ~Sepal.Length + Sepal.Width + Species, data = iris)
-summary(modIris1)
-summary(modIris2)
+mod_iris1 <- lm(Petal.Width ~ Sepal.Length + Sepal.Width + Species, data = iris)
+mod_iris2 <- lm(Petal.Length ~ Sepal.Length + Sepal.Width + Species, data = iris)
+summary(mod_iris1)
+summary(mod_iris2)
 
 ## ----multr-3------------------------------------------------------------------
 # Confidence intervals for the parameters
-confint(modIris)
+confint(mod_iris)
 # Warning! Do not confuse Petal.Width:Sepal.Length with an interaction term!
 # It is meant to represent the Response:Predictor coefficient
 
 # Prediction -- now more limited without confidence intervals implemented
-predict(modIris, newdata = iris[1:3, ])
+predict(mod_iris, newdata = iris[1:3, ])
 
 # MANOVA table
-manova(modIris)
+manova(mod_iris)
 
 # "Same" as the "Sum Sq" and "Df" entries of
-anova(modIris1)
-anova(modIris2)
+anova(mod_iris1)
+anova(mod_iris2)
 
 # anova() serves for assessing the significance of including a new predictor
 # for explaining all the responses. This is based on an extension of the
 # *sequential* ANOVA table briefly covered in Section 2.6. The hypothesis test
 # is by default conducted with the Pillai statistic (an extension of the F-test)
-anova(modIris)
+anova(mod_iris)
 
 ## ----multr-4------------------------------------------------------------------
 # Simulate data
@@ -512,23 +512,22 @@ str(mfit$beta, 1)
 
 # Tuning parameter selection by 10-fold cross-validation
 set.seed(12345)
-kcvLassoM <- cv.glmnet(x = X, y = Y, family = "mgaussian", alpha = 1)
-kcvLassoM$lambda.min
-kcvLassoM$lambda.1se
+kcv_lasso_m <- cv.glmnet(x = X, y = Y, family = "mgaussian", alpha = 1)
+kcv_lasso_m$lambda.min
+kcv_lasso_m$lambda.1se
 
 # Location of both optimal lambdas in the CV loss function
-indMin <- which.min(kcvLassoM$cvm)
-plot(kcvLassoM)
-abline(h = kcvLassoM$cvm[indMin] + c(0, kcvLassoM$cvsd[indMin]))
+ind_min <- which.min(kcv_lasso_m$cvm)
+plot(kcv_lasso_m)
+abline(h = kcv_lasso_m$cvm[ind_min] + c(0, kcv_lasso_m$cvsd[ind_min]))
 
 # Extract the coefficients associated with some fits
-coefs <- predict(kcvLassoM, type = "coefficients",
-                 s = c(kcvLassoM$lambda.min, kcvLassoM$lambda.1se))
+coefs <- coef(kcv_lasso_m, s = c(kcv_lasso_m$lambda.min, kcv_lasso_m$lambda.1se))
 str(coefs, 1)
 
 # Predictions for the first two observations
-preds <- predict(kcvLassoM, type = "response",
-                 s = c(kcvLassoM$lambda.min, kcvLassoM$lambda.1se),
+preds <- predict(kcv_lasso_m, type = "response",
+                 s = c(kcv_lasso_m$lambda.min, kcv_lasso_m$lambda.1se),
                  newx = X[1:2, ])
 preds
 
@@ -575,8 +574,8 @@ x1[, p - 1] <- 2 - x1[, 2] + rnorm(n, sd = 0.5)
 y1 <- 1 + x1 %*% beta + rnorm(n)
 x2 <- matrix(rnorm(100 * p), nrow = 100, ncol = p)
 y2 <- 1 + x2 %*% beta + rnorm(100)
-bigData1 <- data.frame("resp" = y1, "pred" = x1)
-bigData2 <- data.frame("resp" = y2, "pred" = x2)
+big_data1 <- data.frame("resp" = y1, "pred" = x1)
+big_data2 <- data.frame("resp" = y2, "pred" = x2)
 
 # biglm has a very similar syntax to lm -- but the formula interface does not
 # work always as expected
@@ -585,19 +584,19 @@ bigData2 <- data.frame("resp" = y2, "pred" = x2)
 # biglm::biglm(formula = resp ~ pred.1 + pred.2, data = bigData1) # Does work,
 # but not very convenient for a large number of predictors
 # Hack for automatic inclusion of all the predictors
-f <- formula(paste("resp ~", paste(names(bigData1)[-1], collapse = " + ")))
-biglmMod <- biglm::biglm(formula = f, data = bigData1)
+f <- formula(paste("resp ~", paste(names(big_data1)[-1], collapse = " + ")))
+biglm_mod <- biglm::biglm(formula = f, data = big_data1)
 
 # lm's call
-lmMod <- lm(formula = resp ~ ., data = bigData1)
+lm_mod <- lm(formula = resp ~ ., data = big_data1)
 
 # The reduction in size of the resulting object is more than notable
-print(object.size(biglmMod), units = "KB")
-print(object.size(lmMod), units = "MB")
+print(object.size(biglm_mod), units = "KB")
+print(object.size(lm_mod), units = "MB")
 
 # Summaries
-s1 <- summary(biglmMod)
-s2 <- summary(lmMod)
+s1 <- summary(biglm_mod)
+s2 <- summary(lm_mod)
 s1
 s2
 
@@ -607,23 +606,23 @@ s1$rsq # R^2
 s1$nullrss # SST (as in Section 2.6)
 
 # Extract coefficients
-coef(biglmMod)
+coef(biglm_mod)
 
 # Prediction works as usual
-predict(biglmMod, newdata = bigData2[1:5, ])
+predict(biglm_mod, newdata = big_data2[1:5, ])
 
 # Must contain a column for the response
 # predict(biglmMod, newdata = bigData2[1:5, -1]) # Error
 
 # Update the model with training data
-update(biglmMod, moredata = bigData2)
+update(biglm_mod, moredata = big_data2)
 
 # AIC and BIC
-AIC(biglmMod, k = 2)
-AIC(biglmMod, k = log(n))
+AIC(biglm_mod, k = 2)
+AIC(biglm_mod, k = log(n))
 
 # Features not immediately available for biglm objects: stepwise selection by
-# stepAIC, residuals, variance of the error, model diagnostics, and vifs
+# step, residuals, variance of the error, model diagnostics, and vifs
 
 # Workaround for obtaining hat(sigma)^2 = SSE / (n - p - 1), SSE = SST * (1 - R^2)
 (s1$nullrss * (1 - s1$rsq)) / s1$obj$df.resid
@@ -631,7 +630,7 @@ s2$sigma^2
 
 ## ----biglm-2, fig.cap = '(ref:biglm-2-title)', fig.margin = FALSE-------------
 # Model selection adapted to big data models
-reg <- leaps::regsubsets(biglmMod, nvmax = p, method = "exhaustive")
+reg <- leaps::regsubsets(biglm_mod, nvmax = p, method = "exhaustive")
 plot(reg) # Plot best model (top row) to worst model (bottom row)
 
 # Summarize (otherwise regsubsets's output is hard to decipher)
@@ -650,16 +649,16 @@ subs$which[which.min(subs$bic), ]
 subs$which[order(subs$bic), ]
 
 # It also works with ordinary linear models and it is much faster and
-# informative than stepAIC
-reg <- leaps::regsubsets(resp ~ ., data = bigData1, nvmax = p,
+# informative than step
+reg <- leaps::regsubsets(resp ~ ., data = big_data1, nvmax = p,
                          method = "backward")
 subs <- summary(reg)
 subs$bic
 subs$which[which.min(subs$bic), ]
 
-# Compare it with stepAIC
-MASS::stepAIC(lm(resp ~ ., data = bigData1), trace = 0,
-              direction = "backward", k = log(n))
+# Compare it with step
+step(lm(resp ~ ., data = big_data1), trace = 0,
+     direction = "backward", k = log(n))
 
 ## ----biglm-3------------------------------------------------------------------
 # Size of the response
@@ -675,32 +674,32 @@ p <- 10
 beta <- seq(-1, 1, length.out = p)^5
 
 # Number of chunks for splitting the dataset
-nChunks <- 1e3
-nSmall <- n / nChunks
+n_chunks <- 1e3
+n_small <- n / n_chunks
 
 # Simulates reading the first chunk of data
 set.seed(12345)
-x <- matrix(rnorm(nSmall * p), nrow = nSmall, ncol = p)
-x[, p] <- 2 * x[, 1] + rnorm(nSmall, sd = 0.1)
-x[, p - 1] <- 2 - x[, 2] + rnorm(nSmall, sd = 0.5)
-y <- 1 + x %*% beta + rnorm(nSmall)
+x <- matrix(rnorm(n_small * p), nrow = n_small, ncol = p)
+x[, p] <- 2 * x[, 1] + rnorm(n_small, sd = 0.1)
+x[, p - 1] <- 2 - x[, 2] + rnorm(n_small, sd = 0.5)
+y <- 1 + x %*% beta + rnorm(n_small)
 
 # First fit
-bigMod <- biglm::biglm(y ~ x, data = data.frame(y, x))
+big_mod <- biglm::biglm(y ~ x, data = data.frame(y, x))
 
 # Update fit
 # pb <- txtProgressBar(style = 3)
-for (i in 2:nChunks) {
+for (i in 2:n_chunks) {
 
   # Simulates reading the i-th chunk of data
   set.seed(12345 + i)
-  x <- matrix(rnorm(nSmall * p), nrow = nSmall, ncol = p)
-  x[, p] <- 2 * x[, 1] + rnorm(nSmall, sd = 0.1)
-  x[, p - 1] <- 2 - x[, 2] + rnorm(nSmall, sd = 0.5)
-  y <- 1 + x %*% beta + rnorm(nSmall)
+  x <- matrix(rnorm(n_small * p), nrow = n_small, ncol = p)
+  x[, p] <- 2 * x[, 1] + rnorm(n_small, sd = 0.1)
+  x[, p - 1] <- 2 - x[, 2] + rnorm(n_small, sd = 0.5)
+  y <- 1 + x %*% beta + rnorm(n_small)
 
   # Update the fit
-  bigMod <- update(bigMod, moredata = data.frame(y, x))
+  big_mod <- update(big_mod, moredata = data.frame(y, x))
 
   # Progress
   # setTxtProgressBar(pb = pb, value = i / nChunks)
@@ -708,6 +707,6 @@ for (i in 2:nChunks) {
 }
 
 # Final model
-summary(bigMod)
-print(object.size(bigMod), units = "KB")
+summary(big_mod)
+print(object.size(big_mod), units = "KB")
 

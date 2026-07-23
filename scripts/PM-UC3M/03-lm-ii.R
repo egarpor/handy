@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/PM-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 6.0.1
+## Version: 6.1.0
 ## -----------------------------------------------------------------------------
 
 ## ----case2-2, eval = FALSE----------------------------------------------------
@@ -64,104 +64,112 @@ summary(mod2)
 mod <- lm(Price ~ ., data = wine)
 
 # With AIC
-modAIC <- MASS::stepAIC(mod, k = 2)
+mod_aic <- step(mod, k = 2)
 
 # The result is an lm object
-summary(modAIC)
+summary(mod_aic)
 
 # With BIC
-modBIC <- MASS::stepAIC(mod, k = log(nrow(wine)))
+mod_bic <- step(mod, k = log(nrow(wine)))
 
 ## ----bic-2--------------------------------------------------------------------
 # Add an irrelevant predictor to the wine dataset
 set.seed(123456)
-wineNoise <- wine
-n <- nrow(wineNoise)
-wineNoise$noisePredictor <- rnorm(n)
+wine_noise <- wine
+n <- nrow(wine_noise)
+wine_noise$noisePredictor <- rnorm(n)
 
 # Backward selection: removes predictors sequentially from the given model
 
 # Starting from the model with all the predictors
-modAll <- lm(formula = Price ~ ., data = wineNoise)
-MASS::stepAIC(modAll, direction = "backward", k = log(n))
+mod_all <- lm(formula = Price ~ ., data = wine_noise)
+step(mod_all, direction = "backward", k = log(n))
 
 # Starting from an intermediate model
-modInter <- lm(formula = Price ~ noisePredictor + Year + AGST, data = wineNoise)
-MASS::stepAIC(modInter, direction = "backward", k = log(n))
-# Recall that other predictors not included in modInter are not explored
+mod_inter <- lm(formula = Price ~ noisePredictor + Year + AGST,
+                data = wine_noise)
+step(mod_inter, direction = "backward", k = log(n))
+# Recall that other predictors not included in mod_inter are not explored
 # during the search (so the relevant predictor HarvestRain is not added)
 
 # Forward selection: adds predictors sequentially from the given model
 
 # Starting from the model with no predictors, only intercept (denoted as ~ 1)
-modZero <- lm(formula = Price ~ 1, data = wineNoise)
-MASS::stepAIC(modZero, direction = "forward",
-              scope = list(lower = modZero, upper = modAll), k = log(n))
+mod_zero <- lm(formula = Price ~ 1, data = wine_noise)
+step(mod_zero, direction = "forward",
+     scope = list(lower = ~ 1, upper = terms(Price ~ ., data = wine_noise)),
+     k = log(n))
+
 # It is very important to set the scope argument adequately when doing forward
 # search! In the scope you have to define the "minimum" (lower) and "maximum"
-# (upper) models that contain the set of explorable models. If not provided,
-# the maximum model will be taken as the passed starting model (in this case
-# modZero) and stepAIC will not do any search
+# (upper) formulas (or fitted models) that delimit the explorable set. If not
+# provided, the maximum is taken as the formula of the starting model (in this
+# case mod_zero) and step will not do any search. Using terms(Price ~ ., data
+# = wine_noise) materializes "." against the column names of wine_noise now,
+# which avoids having to fit a throwaway "full" model only to define the scope.
 
 # Starting from an intermediate model
-MASS::stepAIC(modInter, direction = "forward",
-              scope = list(lower = modZero, upper = modAll), k = log(n))
-# Recall that predictors included in modInter are not dropped during the
+step(mod_inter, direction = "forward",
+     scope = list(lower = ~ 1, upper = terms(Price ~ ., data = wine_noise)),
+     k = log(n))
+# Recall that predictors included in mod_inter are not dropped during the
 # search (so the irrelevant noisePredictor is kept)
 
 # Both selection: useful if starting from an intermediate model
 
 # Removes the problems associated with "backward" and "forward" searches done
 # from intermediate models
-MASS::stepAIC(modInter, direction = "both",
-              scope = list(lower = modZero, upper = modAll), k = log(n))
+step(mod_inter, direction = "both",
+     scope = list(lower = ~ 1, upper = terms(Price ~ ., data = wine_noise)),
+     k = log(n))
 # It is very important as well to correctly define the scope, because "both"
 # resorts to "forward" (as well as to "backward")
 
 # Using the defaults from the full model essentially does backward selection,
 # but allowing predictors that were removed to enter again at later steps
-MASS::stepAIC(modAll, direction = "both", k = log(n))
+step(mod_all, direction = "both", k = log(n))
 
 # Omit lengthy outputs
-MASS::stepAIC(modAll, direction = "both", trace = 0,
-              scope = list(lower = modZero, upper = modAll), k = log(n))
+step(mod_all, direction = "both", trace = 0,
+     scope = list(lower = ~ 1, upper = terms(Price ~ ., data = wine_noise)),
+     k = log(n))
 
 ## ----type-aic-----------------------------------------------------------------
 # Same BICs, different scale
-n <- nobs(modBIC)
-extractAIC(modBIC, k = log(n))[2]
-BIC(modBIC)
-# Observe that MASS::stepAIC(mod, k = log(nrow(wine))) returned as final BIC
+n <- nobs(mod_bic)
+extractAIC(mod_bic, k = log(n))[2]
+BIC(mod_bic)
+# Observe that step(mod, k = log(nrow(wine))) returned as final BIC
 # the one given by extractAIC(), not by BIC()! But both are equivalent, they
 # just differ in a constant shift
 
 # Same AICs, different scale
-extractAIC(modAIC, k = 2)[2]
-AIC(modAIC)
+extractAIC(mod_aic, k = 2)[2]
+AIC(mod_aic)
 
 # The additive constant: BIC() includes it but extractAIC() does not
-BIC(modBIC) - extractAIC(modBIC, k = log(n))[2]
+BIC(mod_bic) - extractAIC(mod_bic, k = log(n))[2]
 n * (log(2 * pi) + 1) + log(n)
 
 # Same for the AIC
-AIC(modAIC) - extractAIC(modAIC)[2]
+AIC(mod_aic) - extractAIC(mod_aic)[2]
 n * (log(2 * pi) + 1) + 2
 
 ## ----case2-7------------------------------------------------------------------
-modHouse <- lm(medv ~ ., data = Boston)
-summary(modHouse)
+mod_house <- lm(medv ~ ., data = Boston)
+summary(mod_house)
 
 ## ----case2-8------------------------------------------------------------------
 # Best BIC and AIC models
-modBIC <- MASS::stepAIC(modHouse, k = log(nrow(Boston)))
-modAIC <- MASS::stepAIC(modHouse, trace = 0, k = 2)
+mod_bic <- step(mod_house, k = log(nrow(Boston)))
+mod_aic <- step(mod_house, trace = 0, k = 2)
 
 # Comparison: same fits
-car::compareCoefs(modBIC, modAIC)
-summary(modBIC)
+car::compareCoefs(mod_bic, mod_aic)
+summary(mod_bic)
 
 # Confidence intervals
-confint(modBIC)
+confint(mod_bic)
 
 ## ----qua----------------------------------------------------------------------
 # iris dataset -- factors in the last column
@@ -218,7 +226,7 @@ summary(mod)
 # for explaining medv)
 
 # Summary of the best model in terms of BIC
-summary(modBIC)
+summary(mod_bic)
 # The coefficient associated with `chas` is 2.71871. If the suburb is close to
 # the river, the mean of medv increases in 2.71871 units
 # chas is significant as well in the presence of more predictors
@@ -235,17 +243,17 @@ y <- c(1.4, 0.4, 2.4, 1.7, 2.4, 0, 0.3, -1, 1.3, 0.2, -0.7, 1.2, -0.1,
        6.3, 8.6, 8.1, 7.1, 7.9, 8.4, 9.2, 12, 10.5, 8.7, 13.5)
 
 # Data frame (a matrix with column names)
-nonLinear <- data.frame(x = x, y = y)
+non_linear <- data.frame(x = x, y = y)
 
 # We create a new column inside nonLinear, called x2, that contains the
 # new variable x^2
-nonLinear$x2 <- nonLinear$x^2
+non_linear$x2 <- non_linear$x^2
 # If you wish to remove it
 # nonLinear$x2 <- NULL
 
 # Regressions
-mod1 <- lm(y ~ x, data = nonLinear)
-mod2 <- lm(y ~ x2, data = nonLinear)
+mod1 <- lm(y ~ x, data = non_linear)
+mod2 <- lm(y ~ x2, data = non_linear)
 summary(mod1)
 summary(mod2)
 # mod2 has a larger R^2. Also notice the intercept is not significant
@@ -298,24 +306,24 @@ BIC(mod1, mod2, mod3, mod10)
 # X^1, X^2, ..., X^p but combinations of them such that the polynomials are
 # orthogonal. 'Raw' polynomials are possible with raw = TRUE. They give the
 # same fit, but the coefficient estimates are different.
-mod2Raw <- lm(dist ~ poly(speed, degree = 2, raw = TRUE), data = cars)
+mod2_raw <- lm(dist ~ poly(speed, degree = 2, raw = TRUE), data = cars)
 plot(cars, xlab = "Speed (mph)", ylab = "Stopping distance (ft)")
 lines(d, predict(mod2, new = data.frame(speed = d)), col = 1)
-lines(d, predict(mod2Raw, new = data.frame(speed = d)), col = 2)
+lines(d, predict(mod2_raw, new = data.frame(speed = d)), col = 2)
 
 ## ----pol-2-2, fig.cap = '(ref:pol-2-2-title)', fig.show = 'hold'--------------
 # However: different coefficient estimates, but same R^2. How is this possible?
 summary(mod2)
-summary(mod2Raw)
+summary(mod2_raw)
 
 # Because the predictors in mod2Raw are highly related between them, and
 # the ones in mod2 are uncorrelated between them!
 car::scatterplotMatrix(mod2$model[, -1], col = 1, regLine = list(col = 2),
                        smooth = list(col.smooth = 4, col.spread = 4))
-car::scatterplotMatrix(mod2Raw$model[, -1],col = 1, regLine = list(col = 2),
+car::scatterplotMatrix(mod2_raw$model[, -1],col = 1, regLine = list(col = 2),
                        smooth = list(col.smooth = 4, col.spread = 4))
 cor(mod2$model[, -1])
-cor(mod2Raw$model[, -1])
+cor(mod2_raw$model[, -1])
 
 ## ----int-1--------------------------------------------------------------------
 # Interaction between lstat and age
@@ -336,16 +344,21 @@ summary(lm(medv ~ lstat * age * indus, data = Boston))
 ## ----int-2--------------------------------------------------------------------
 # Include first-order interactions in the search for the best model in
 # terms of BIC, not just single predictors
-modIntBIC <- MASS::stepAIC(object = lm(medv ~ ., data = Boston),
-                           scope = medv ~ .^2, k = log(nobs(modBIC)), trace = 0)
-summary(modIntBIC)
+mod_int_bic <- step(object = lm(medv ~ ., data = Boston),
+                    scope = terms(medv ~ .^2, data = Boston),
+                    k = log(nobs(mod_bic)), trace = 0)
+summary(mod_int_bic)
 
-# There is no improvement by removing terms in modIntBIC
-MASS::dropterm(modIntBIC, k = log(nobs(modIntBIC)), sorted = TRUE)
+# There is no improvement by removing terms in mod_int_bic. Since drop1() does
+# not self-sort (unlike MASS::dropterm(..., sorted = TRUE)), we reorder
+# manually by AIC
+d <- drop1(mod_int_bic, k = log(nobs(mod_int_bic)))
+d[order(d$AIC), ]
 
 # Neither by including other terms interactions
-MASS::addterm(modIntBIC, scope = lm(medv ~ .^2, data = Boston),
-              k = log(nobs(modIntBIC)), sorted = TRUE)
+a <- add1(mod_int_bic, scope = terms(medv ~ .^2, data = Boston),
+          k = log(nobs(mod_int_bic)))
+a[order(a$AIC), ]
 
 ## ----int-3--------------------------------------------------------------------
 # Group settings
@@ -412,25 +425,25 @@ lm(medv ~ lstat, data = Boston, subset = chas == 1)
 
 ## ----int-5, fig.cap = '(ref:int-5-title)'-------------------------------------
 # Does not take into account the groups in the data
-modIris <- lm(Sepal.Width ~ Petal.Width, data = iris)
-modIris$coefficients
+mod_iris <- lm(Sepal.Width ~ Petal.Width, data = iris)
+mod_iris$coefficients
 
 # Adding interactions with the groups
-modIrisSpecies <- lm(Sepal.Width ~ Petal.Width * Species, data = iris)
-modIrisSpecies$coefficients
+mod_iris_species <- lm(Sepal.Width ~ Petal.Width * Species, data = iris)
+mod_iris_species$coefficients
 
 # Joint regression line shows negative correlation, but each group
 # regression line shows a positive correlation
 plot(Sepal.Width ~ Petal.Width, data = iris, col = as.integer(Species) + 1,
      pch = 16)
-abline(a = modIris$coefficients[1], b = modIris$coefficients[2], lwd = 2)
-abline(a = modIrisSpecies$coefficients[1], b = modIrisSpecies$coefficients[2],
-       col = 2, lwd = 2)
-abline(a = modIrisSpecies$coefficients[1] + modIrisSpecies$coefficients[3],
-       b = modIrisSpecies$coefficients[2] + modIrisSpecies$coefficients[5],
+abline(a = mod_iris$coefficients[1], b = mod_iris$coefficients[2], lwd = 2)
+abline(a = mod_iris_species$coefficients[1],
+       b = mod_iris_species$coefficients[2], col = 2, lwd = 2)
+abline(a = mod_iris_species$coefficients[1] + mod_iris_species$coefficients[3],
+       b = mod_iris_species$coefficients[2] + mod_iris_species$coefficients[5],
        col = 3, lwd = 2)
-abline(a = modIrisSpecies$coefficients[1] + modIrisSpecies$coefficients[4],
-       b = modIrisSpecies$coefficients[2] + modIrisSpecies$coefficients[6],
+abline(a = mod_iris_species$coefficients[1] + mod_iris_species$coefficients[4],
+       b = mod_iris_species$coefficients[2] + mod_iris_species$coefficients[6],
        col = 4, lwd = 2)
 
 ## ----case2-11, eval = FALSE---------------------------------------------------
@@ -447,8 +460,8 @@ termplot(mod, partial.resid = TRUE)
 
 ## ----diag-3, fig.asp = 1/2, fig.margin = FALSE--------------------------------
 par(mfrow = c(1, 2))
-plot(lm(y ~ x, data = nonLinear), 1) # Nonlinear
-plot(lm(y ~ I(x^2), data = nonLinear), 1) # Linear
+plot(lm(y ~ x, data = non_linear), 1) # Nonlinear
+plot(lm(y ~ I(x^2), data = non_linear), 1) # Linear
 
 ## ----diag-4, fig.cap = '(ref:diag-4-title)'-----------------------------------
 plot(mod, 2)
@@ -482,37 +495,37 @@ Y <- 10 - 0.5 * X1 + X2 + epsilon
 # Optimal lambda for Box-Cox
 BC <- car::powerTransform(lm(X1 ~ 1), family = "bcPower") # Maximum-likelihood fit
 # Note we use a regression model with no predictors
-(lambdaBC <- BC$lambda) # The optimal lambda
+(lambda_bc <- BC$lambda) # The optimal lambda
 # lambda < 1, so positive skewness is corrected
 
 # Box-Cox transformation
-X1Transf <- car::bcPower(U = X1, lambda = lambdaBC)
+x1_transf <- car::bcPower(U = X1, lambda = lambda_bc)
 
 # Comparison
 par(mfrow = c(1, 2))
 hist(X1, freq = FALSE, breaks = 10, ylim = c(0, 0.3))
-hist(X1Transf, freq = FALSE, breaks = 10, ylim = c(0, 0.3))
+hist(x1_transf, freq = FALSE, breaks = 10, ylim = c(0, 0.3))
 
 # Optimal lambda for Yeo-Johnson
 YJ <- car::powerTransform(lm(X2 ~ 1), family = "yjPower")
-(lambdaYJ <- YJ$lambda)
+(lambda_yj <- YJ$lambda)
 
 # Yeo-Johnson transformation
-X2Transf <- car::yjPower(U = X2, lambda = lambdaYJ)
+x2_transf <- car::yjPower(U = X2, lambda = lambda_yj)
 
 # Comparison
 par(mfrow = c(1, 2))
 hist(X2, freq = FALSE, breaks = 10, ylim = c(0, 0.3))
-hist(X2Transf, freq = FALSE, breaks = 10, ylim = c(0, 0.3))
+hist(x2_transf, freq = FALSE, breaks = 10, ylim = c(0, 0.3))
 
 # Transformation of non-normal response in a linear model
 
 # Optimal lambda for Yeo-Johnson
 YJ <- car::powerTransform(lm(Y ~ X1 + X2), family = "yjPower")
-(lambdaYJ <- YJ$lambda)
+(lambda_yj <- YJ$lambda)
 
 # Yeo-Johnson transformation
-YTransf <- car::yjPower(U = Y, lambda = lambdaYJ)
+YTransf <- car::yjPower(U = Y, lambda = lambda_yj)
 
 # Comparison for the residuals
 par(mfrow = c(1, 2))
@@ -533,16 +546,16 @@ set.seed(123456)
 x <- rnorm(100)
 y1 <- 1 + 2 * x + rnorm(100, sd = x^2)
 y2 <- 1 + 2 * x + rnorm(100, sd = 1 + x * (x > 0))
-modHet1 <- lm(y1 ~ x)
-modHet2 <- lm(y2 ~ x)
+mod_het1 <- lm(y1 ~ x)
+mod_het2 <- lm(y2 ~ x)
 
 # Heteroscedasticity not detected
-car::ncvTest(modHet1)
-plot(modHet1, 3)
+car::ncvTest(mod_het1)
+plot(mod_het1, 3)
 
 # Heteroscedasticity correctly detected
-car::ncvTest(modHet2)
-plot(modHet2, 3)
+car::ncvTest(mod_het2)
+plot(mod_het2, 3)
 
 ## ----diag-8, fig.cap = '(ref:diag-8-title)', fig.show = 'hold'----------------
 # Artificial data with heteroscedasticity
@@ -567,10 +580,10 @@ plot(lm(I(log(Y + m)) ~ X), 3) # No signs loss
 
 # Optimal lambda for Yeo-Johnson
 YJ <- car::powerTransform(lm(Y ~ X), family = "yjPower")
-(lambdaYJ <- YJ$lambda)
+(lambda_yj <- YJ$lambda)
 
 # Yeo-Johnson transformation
-YTransf <- car::yjPower(U = Y, lambda = lambdaYJ)
+YTransf <- car::yjPower(U = Y, lambda = lambda_yj)
 plot(lm(YTransf ~ X), 3) # Slightly less heteroscedastic
 
 ## ----diag-9, fig.cap = '(ref:diag-9-title)'-----------------------------------
@@ -610,23 +623,23 @@ corrplot::corrplot(cor(data), addCoef.col = "grey")
 
 ## ----multico-3----------------------------------------------------------------
 # Abnormal variance inflation factors: largest for x4, we remove it
-modMultiCo <- lm(y ~ x1 + x2 + x3 + x4)
-car::vif(modMultiCo)
+mod_multico <- lm(y ~ x1 + x2 + x3 + x4)
+car::vif(mod_multico)
 
 # Without x4
-modClean <- lm(y ~ x1 + x2 + x3)
-
-# Comparison
-car::compareCoefs(modMultiCo, modClean)
-confint(modMultiCo)
-confint(modClean)
-
-# Summaries
-summary(modMultiCo)
-summary(modClean)
+mod_clean <- lm(y ~ x1 + x2 + x3)
 
 # Variance inflation factors are normal
-car::vif(modClean)
+car::vif(mod_clean)
+
+# Comparison
+car::compareCoefs(mod_multico, mod_clean)
+confint(mod_multico)
+confint(mod_clean)
+
+# Summaries
+summary(mod_multico)
+summary(mod_clean)
 
 ## ----outl-1, fig.cap = '(ref:outl-1-title)'-----------------------------------
 plot(mod, 5)
@@ -694,8 +707,8 @@ summary(laliga)
 
 ## ----pca-1--------------------------------------------------------------------
 # PCA
-pcaLaliga <- princomp(laliga, fix_sign = TRUE)
-summary(pcaLaliga)
+pca_laliga <- princomp(laliga, fix_sign = TRUE)
+summary(pca_laliga)
 # The standard deviations are the square roots of the eigenvalues
 # The cumulative proportion of variance explained accumulates the
 # variance explained starting at the first component
@@ -706,7 +719,7 @@ summary(pcaLaliga)
 # R versions yielding to opposite interpretations of the PCs
 
 # Plot of variances of each component (screeplot)
-plot(pcaLaliga, type = "l")
+plot(pca_laliga, type = "l")
 # Useful for detecting an "elbow" in the graph whose location gives the
 # "right" number of components to retain. Ideally, this elbow appears
 # when the next variances are almost similar and notably smaller when
@@ -723,17 +736,17 @@ eig <- eigen(cov(laliga) * (n - 1) / n) # By default, cov() computes the
 A <- eig$vectors
 
 # Same eigenvalues
-pcaLaliga$sdev^2 - eig$values
+pca_laliga$sdev^2 - eig$values
 
 # The eigenvectors (the a_j vectors) are the column vectors in $loadings
-pcaLaliga$loadings
+pca_laliga$loadings
 
 # The scores is the representation of the data in the principal components -
 # it has the same information as laliga
-head(round(pcaLaliga$scores, 4))
+head(round(pca_laliga$scores, 4))
 
 # Uncorrelated
-corrplot::corrplot(cor(pcaLaliga$scores), addCoef.col = "gray")
+corrplot::corrplot(cor(pca_laliga$scores), addCoef.col = "gray")
 # Caution! What happened in the last columns? What happened is that the
 # variance for the last principal components is close to zero (because there
 # are linear dependencies on the variables; e.g., Points, Wins, Loses, Draws),
@@ -741,7 +754,8 @@ corrplot::corrplot(cor(pcaLaliga$scores), addCoef.col = "gray")
 # variables (a 0/0 division takes place)
 
 # Better to inspect the covariance matrix
-corrplot::corrplot(cov(pcaLaliga$scores), addCoef.col = "gray", is.corr = FALSE)
+corrplot::corrplot(cov(pca_laliga$scores), addCoef.col = "gray",
+                   is.corr = FALSE)
 
 # The scores are A' * (X_i - mu). We center the data with scale()
 # and then multiply each row by A'
@@ -752,36 +766,36 @@ scores <- scale(laliga, center = TRUE, scale = FALSE) %*% A
 #                   function(x) t(A) %*% x))
 
 # Same scores (up to possible changes in signs)
-max(abs(abs(pcaLaliga$scores) - abs(scores)))
+max(abs(abs(pca_laliga$scores) - abs(scores)))
 
 # Reconstruct the data from all the principal components
 head(
-  sweep(pcaLaliga$scores %*% t(pcaLaliga$loadings), 2, pcaLaliga$center, "+")
+  sweep(pca_laliga$scores %*% t(pca_laliga$loadings), 2, pca_laliga$center, "+")
   )
 
 ## ----pca-2, fig.show = 'hold', fig.cap = '(ref:pca-2-title)'------------------
 # Use cor = TRUE to standardize variables (all have unit variance)
 # and avoid scale distortions
-pcaLaligaStd <- princomp(x = laliga, cor = TRUE, fix_sign = TRUE)
-summary(pcaLaligaStd)
+pca_laliga_std <- princomp(x = laliga, cor = TRUE, fix_sign = TRUE)
+summary(pca_laliga_std)
 
 # The effects of the distortion can be clearly seen with the biplot
 # Variability absorbed by Shots, Shots.on.goal, Fouls.made
-biplot(pcaLaliga, cex = 0.75)
+biplot(pca_laliga, cex = 0.75)
 
 # The effects of the variables are more balanced
-biplot(pcaLaligaStd, cex = 0.75)
+biplot(pca_laliga_std, cex = 0.75)
 
 ## ----pca-4, echo = FALSE, fig.margin = FALSE, fig.cap = '(ref:pca-4-title)'----
-biplot(pcaLaligaStd, cex = 0.75)
+biplot(pca_laliga_std, cex = 0.75)
 
 ## ----pca3d, eval = knitr:::is_html_output()-----------------------------------
-pca3d::pca3d(pcaLaligaStd, show.labels = TRUE, biplot = TRUE)
+pca3d::pca3d(pca_laliga_std, show.labels = TRUE, biplot = TRUE)
 rgl::rglwidget()
 
 ## ----pca-5, fig.cap = '(ref:pca-5-title)', fig.show = 'hold'------------------
-biplot(pcaLaligaStd, choices = c(1, 3)) # 0.7138 proportion of variance
-biplot(pcaLaligaStd, choices = c(2, 3)) # 0.2180 proportion of variance
+biplot(pca_laliga_std, choices = c(1, 3)) # 0.7138 proportion of variance
+biplot(pca_laliga_std, choices = c(2, 3)) # 0.2180 proportion of variance
 
 ## ----pcr-1--------------------------------------------------------------------
 # A linear model is problematic
@@ -790,80 +804,80 @@ mod <- lm(Points ~ . - Wins - Draws - Loses - Matches.without.conceding,
 summary(mod) # Lots of non-significant predictors
 
 # We try to clean the model
-modBIC <- MASS::stepAIC(mod, k = log(nrow(laliga)), trace = 0)
-summary(modBIC) # Better, but still unsatisfactory
+mod_bic <- step(mod, k = log(nrow(laliga)), trace = 0)
+summary(mod_bic) # Better, but still unsatisfactory
 
 # Also, huge multicollinearity
-car::vif(modBIC)
+car::vif(mod_bic)
 
 # A quick way of removing columns without knowing its position
-laligaRed <- subset(laliga, select = -c(Points, Wins, Draws, Loses,
-                                        Matches.without.conceding))
+laliga_red <- subset(laliga, select = -c(Points, Wins, Draws, Loses,
+                                         Matches.without.conceding))
 # PCA without Points, Wins, Draws, Loses, and Matches.without.conceding
-pcaLaligaRed <- princomp(x = laligaRed, cor = TRUE, fix_sign = TRUE)
-summary(pcaLaligaRed) # l = 3 gives 86% of variance explained
+pca_laliga_red <- princomp(x = laliga_red, cor = TRUE, fix_sign = TRUE)
+summary(pca_laliga_red) # l = 3 gives 86% of variance explained
 
 # Interpretation of PC1 and PC2
-biplot(pcaLaligaRed)
+biplot(pca_laliga_red)
 # PC1: attack performance of the team
 
 # Create a new dataset with the response + principal components
-laligaPCA <- data.frame("Points" = laliga$Points, pcaLaligaRed$scores)
+laliga_pca <- data.frame("Points" = laliga$Points, pca_laliga_red$scores)
 
 # Regression on all the principal components
-modPCA <- lm(Points ~ ., data = laligaPCA)
-summary(modPCA) # Predictors clearly significant -- same R^2 as mod
-car::vif(modPCA) # No problems at all
+mod_pca <- lm(Points ~ ., data = laliga_pca)
+summary(mod_pca) # Predictors clearly significant -- same R^2 as mod
+car::vif(mod_pca) # No problems at all
 
 # Using the first three components
-modPCA3 <- lm(Points ~ Comp.1 + Comp.2 + Comp.3, data = laligaPCA)
-summary(modPCA3)
+mod_pca3 <- lm(Points ~ Comp.1 + Comp.2 + Comp.3, data = laliga_pca)
+summary(mod_pca3)
 
 # Coefficients associated with each original predictor (gamma)
-alpha <- modPCA3$coefficients
-gamma <- pcaLaligaRed$loadings[, 1:3] %*% alpha[-1] # Slopes
-gamma <- c(alpha[1] - pcaLaligaRed$center %*% gamma, gamma) # Intercept
-names(gamma) <- c("Intercept", rownames(pcaLaligaRed$loadings))
+alpha <- mod_pca3$coefficients
+gamma <- pca_laliga_red$loadings[, 1:3] %*% alpha[-1] # Slopes
+gamma <- c(alpha[1] - pca_laliga_red$center %*% gamma, gamma) # Intercept
+names(gamma) <- c("Intercept", rownames(pca_laliga_red$loadings))
 gamma
 
 # We can overpenalize to have a simpler model -- also one single
 # principal component does quite well
-modPCABIC <- MASS::stepAIC(modPCA, k = 2 * log(nrow(laliga)), trace = 0)
-summary(modPCABIC)
+mod_pca_bic <- step(mod_pca, k = 2 * log(nrow(laliga)), trace = 0)
+summary(mod_pca_bic)
 # Note that the order of the principal components does not correspond
 # exactly to its importance in the regression!
 
 # To perform prediction we need to compute first the scores associated to the
 # new values of the predictors, conveniently preprocessed
 # Predictions for FCB and RMA (although they are part of the training sample)
-newPredictors <- laligaRed[1:2, ]
-newPredictors <- scale(newPredictors, center = pcaLaligaRed$center,
-                       scale = pcaLaligaRed$scale) # Centered and scaled
-newScores <- t(apply(newPredictors, 1,
-                     function(x) t(pcaLaligaRed$loadings) %*% x))
+new_predictors <- laliga_red[1:2, ]
+new_predictors <- scale(new_predictors, center = pca_laliga_red$center,
+                        scale = pca_laliga_red$scale) # Centered and scaled
+new_scores <- t(apply(new_predictors, 1,
+                      function(x) t(pca_laliga_red$loadings) %*% x))
 
 # We need a data frame for prediction
-newScores <- data.frame("Comp" = newScores)
-predict(modPCABIC, newdata = newScores, interval = "prediction")
+new_scores <- data.frame("Comp" = new_scores)
+predict(mod_pca_bic, newdata = new_scores, interval = "prediction")
 
 # Reality
 laliga[1:2, 1]
 
 ## ----pcr-2--------------------------------------------------------------------
 # Create a dataset without the problematic predictors and with the response
-laligaRed2 <- subset(laliga, select = -c(Wins, Draws, Loses,
-                                         Matches.without.conceding))
+laliga_red2 <- subset(laliga, select = -c(Wins, Draws, Loses,
+                                          Matches.without.conceding))
 
 # Simple call to pcr
 library(pls)
-modPcr <- pcr(Points ~ ., data = laligaRed2, scale = TRUE)
+mod_pcr <- pcr(Points ~ ., data = laliga_red2, scale = TRUE)
 # Notice we do not need to create a data.frame with PCA, it is automatically
 # done within pcr. We also have flexibility to remove predictors from the PCA
 # scale = TRUE means that the predictors are scaled internally before computing
 # PCA
 
 # The summary of the model is different
-summary(modPcr)
+summary(mod_pcr)
 # First row: percentage of variance explained of the predictors
 # Second row: percentage of variance explained of Y (the R^2)
 # Note that we have the same R^2 for 3 and 12 components as in the previous
@@ -871,114 +885,114 @@ summary(modPcr)
 
 # Slots of information in the model -- most of them as 3-dim arrays with the
 # third dimension indexing the number of components considered
-names(modPcr)
+names(mod_pcr)
 
 # The coefficients of the original predictors (gammas), not of the components!
-modPcr$coefficients[, , 12]
+mod_pcr$coefficients[, , 12]
 # pcr() computes up to ncomp (in this case, 12) linear models, each one
 # considering one extra principal component. $coefficients returns in a
 # 3-dim array the coefficients of all the linear models
 
 # Prediction is simpler and can be done for different number of components
-predict(modPcr, newdata = laligaRed2[1:2, ], ncomp = 12)
+predict(mod_pcr, newdata = laliga_red2[1:2, ], ncomp = 12)
 
 # Selecting the number of components to retain. All the components up to ncomp
 # are selected, no further flexibility is possible
-modPcr2 <- pcr(Points ~ ., data = laligaRed2, scale = TRUE, ncomp = 3)
-summary(modPcr2)
+mod_pcr2 <- pcr(Points ~ ., data = laliga_red2, scale = TRUE, ncomp = 3)
+summary(mod_pcr2)
 
 # Selecting the number of components to retain by Leave-One-Out
 # cross-validation
-modPcrCV1 <- pcr(Points ~ ., data = laligaRed2, scale = TRUE,
-                 validation = "LOO")
-summary(modPcrCV1)
+mod_pcr_cv1 <- pcr(Points ~ ., data = laliga_red2, scale = TRUE,
+                   validation = "LOO")
+summary(mod_pcr_cv1)
 
 # View cross-validation Mean Squared Error in Prediction
-validationplot(modPcrCV1, val.type = "MSEP") # l = 8 gives the minimum CV
+validationplot(mod_pcr_cv1, val.type = "MSEP") # l = 8 gives the minimum CV
 # The black is the CV loss, the dashed red line is the adjCV loss, a bias
 # corrected version of the MSEP (not described in the notes)
 
 # Selecting the number of components to retain by 10-fold Cross-Validation
 # (k = 10 is the default, this can be changed with the argument segments)
-modPcrCV10 <- pcr(Points ~ ., data = laligaRed2, scale = TRUE,
-                  validation = "CV")
-summary(modPcrCV10)
-validationplot(modPcrCV10, val.type = "MSEP") # l = 8 gives the minimum CV
+mod_pcr_cv10 <- pcr(Points ~ ., data = laliga_red2, scale = TRUE,
+                    validation = "CV")
+summary(mod_pcr_cv10)
+validationplot(mod_pcr_cv10, val.type = "MSEP") # l = 8 gives the minimum CV
 
 ## ----pcr-3--------------------------------------------------------------------
 # Equality of loadings from princomp() and pcr()
-max(abs(abs(pcaLaligaRed$loadings[, 1:3]) - abs(modPcr$loadings[, 1:3])))
+max(abs(abs(pca_laliga_red$loadings[, 1:3]) - abs(mod_pcr$loadings[, 1:3])))
 
 # Equality of scores from princomp() and pcr() (with the same standardization)
-max(abs(abs(pcaLaligaRed$scores[, 1:3]) -
-          abs(modPcr$scores[, 1:3] * sqrt(n / (n - 1)))))
+max(abs(abs(pca_laliga_red$scores[, 1:3]) -
+          abs(mod_pcr$scores[, 1:3] * sqrt(n / (n - 1)))))
 
 # Equality of the gamma coefficients obtained previously for 3 PCA
 # (with the same standardization)
-modPcr$coefficients[, , 3] / sqrt(n / (n - 1))
+mod_pcr$coefficients[, , 3] / sqrt(n / (n - 1))
 gamma[-1]
 
-# Coefficients associated with the principal components -- same as in modPCA3
+# Coefficients associated with the principal components -- same as in mod_pca3
 lm(Points ~ ., data = data.frame("Points" = laliga$Points,
-                                 modPcr$scores[, 1:3] * sqrt(n / (n - 1))))
-modPCA3
+                                 mod_pcr$scores[, 1:3] * sqrt(n / (n - 1))))
+mod_pca3
 # Of course, flipping of signs is always possible with PCA
 
 ## ----plsr-1-------------------------------------------------------------------
 # Simple call to plsr -- very similar to pcr
-modPlsr <- plsr(Points ~ ., data = laligaRed2, scale = TRUE)
+mod_plsr <- plsr(Points ~ ., data = laliga_red2, scale = TRUE)
 
 # The summary of the model
-summary(modPlsr)
+summary(mod_plsr)
 # First row: percentage of variance explained of the predictors
 # Second row: percentage of variance explained of Y (the R^2)
 # Note we have the same R^2 for 12 components as in the linear model
 
 # Slots of information in the model
-names(modPlsr)
+names(mod_plsr)
 
 # PLS scores
-head(modPlsr$scores)
+head(mod_plsr$scores)
 
 # Also uncorrelated
-head(cov(modPlsr$scores))
+head(cov(mod_plsr$scores))
 
 # The coefficients of the original predictors, not of the components!
-modPlsr$coefficients[, , 2]
+mod_plsr$coefficients[, , 2]
 
 # Obtaining the coefficients of the PLS components
-lm(formula = Points ~., data = data.frame("Points" = laliga$Points,
-                                          modPlsr$scores[, 1:3]))
+lm(formula = Points ~ ., data = data.frame("Points" = laliga$Points,
+                                           mod_plsr$scores[, 1:3]))
 
 # Prediction
-predict(modPlsr, newdata = laligaRed2[1:2, ], ncomp = 12)
+predict(mod_plsr, newdata = laliga_red2[1:2, ], ncomp = 12)
 
 # Selecting the number of components to retain
-modPlsr2 <- plsr(Points ~ ., data = laligaRed2, scale = TRUE, ncomp = 2)
-summary(modPlsr2)
+mod_plsr2 <- plsr(Points ~ ., data = laliga_red2, scale = TRUE, ncomp = 2)
+summary(mod_plsr2)
 
 # Selecting the number of components to retain by Leave-One-Out cross-validation
-modPlsrCV1 <- plsr(Points ~ ., data = laligaRed2, scale = TRUE,
-                   validation = "LOO")
-summary(modPlsrCV1)
+mod_plsr_cv1 <- plsr(Points ~ ., data = laliga_red2, scale = TRUE,
+                     validation = "LOO")
+summary(mod_plsr_cv1)
 
 # View cross-validation Mean Squared Error Prediction
-validationplot(modPlsrCV1, val.type = "MSEP") # l = 4 gives the minimum CV
+validationplot(mod_plsr_cv1, val.type = "MSEP") # l = 4 gives the minimum CV
 
 # Selecting the number of components to retain by 10-fold Cross-Validation
 # (k = 10 is the default)
-modPlsrCV10 <- plsr(Points ~ ., data = laligaRed2, scale = TRUE,
-                    validation = "CV")
-summary(modPlsrCV10)
-validationplot(modPlsrCV10, val.type = "MSEP")
+mod_plsr_cv10 <- plsr(Points ~ ., data = laliga_red2, scale = TRUE,
+                      validation = "CV")
+summary(mod_plsr_cv10)
+validationplot(mod_plsr_cv10, val.type = "MSEP")
 # l = 4 is close to the minimum CV
 
 # Regress manually Points in the scores, in order to have an lm object
 # Create a new dataset with the response + PLS components
-laligaPLS <- data.frame("Points" = laliga$Points, cbind(modPlsr$scores))
+laliga_pls <- data.frame("Points" = laliga$Points, cbind(mod_plsr$scores))
 
 # Regression on the first two PLS
-modPlsr <- lm(Points ~ Comp.1 + Comp.2, data = laligaPLS)
-summary(modPlsr) # Predictors clearly significant -- same R^2 as in modPlsr2
-car::vif(modPlsr) # No problems at all
+mod_plsr <- lm(Points ~ Comp.1 + Comp.2, data = laliga_pls)
+summary(mod_plsr) # Predictors clearly significant -- same R^2 as in mod_plsr2
+car::vif(mod_plsr) # No problems at all
 

@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/NP-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 7.0.1
+## Version: 7.0.3
 ## -----------------------------------------------------------------------------
 
 ## ----kde-2d-1-----------------------------------------------------------------
@@ -121,7 +121,7 @@ head(ks::kde(x = x, H = H, eval.points = x)$estimate) # Numerical instabilities
 
 ## ----ks-bug-patch, eval = FALSE-----------------------------------------------
 # # Create the replacement function. In this case, we just set the default
-# # argument of ks:::kde.points to F (FALSE)
+# # argument of ks:::kde.points() to F (FALSE)
 # kde.points.fixed <- function (x, H, eval.points, w, verbose = FALSE) {
 #   n <- nrow(x)
 #   d <- ncol(x)
@@ -368,7 +368,7 @@ polygon(x = c(-x_c, -x_c, x_c, x_c), y = c(0, c, c, 0),
 
 # Function to compute and plot a kde level set. Observe that kde stands for an
 # object containing the output of density(), although obvious modifications
-# could be done to the function to receive a ks::kde object
+# could be done to the function to receive a ks::kde() object
 # as the main argument
 kde_level_set <- function(kde, c, add_plot = FALSE, ...) {
 
@@ -572,7 +572,7 @@ plot(kde, cont = 100 * c(0.75, 0.5, 0.25), xlim = c(-2.5, 2.5),
 data(unicef, package = "ks")
 kde <- ks::kde(x = unicef)
 
-# ks::ksupp evaluates whether the points in the grid spanned by ks::kde belong
+# ks::ksupp() evaluates whether the points in the grid spanned by ks::kde() belong
 # to the level set for alpha = 0.05 and then returns the points that belong to
 # the level set (when convex.hull = FALSE)
 supp <- as.matrix(ks::ksupp(fhat = kde, cont = 95, convex.hull = FALSE))
@@ -591,7 +591,7 @@ lines(supp[c(ch, ch[1]), ], col = 2, lwd = 2)
 plot(supp)
 plot(ks::ksupp(fhat = kde, cont = 95, convex.hull = TRUE),
      border = 3, lwd = 2)
-# The plotting method of ks::ksupp calls to polygon()
+# The plotting method of ks::ksupp() calls to polygon()
 
 ## ----level-set-9--------------------------------------------------------------
 # Compute the convex hull of supp via geometry::convhulln()
@@ -886,7 +886,7 @@ rgl::rglwidget()
 x <- iris$Sepal.Length
 groups <- iris$Species
 
-# By default, the ks::hpi bandwidths are computed
+# By default, the ks::hpi() bandwidths are computed
 kda_1 <- ks::kda(x = x, x.group = groups)
 
 # Manual specification of bandwidths via ks::hkda (we have univariate data)
@@ -918,7 +918,7 @@ legend("topright", legend = c("Setosa", "Versicolor", "Virginica"),
 x <- iris[, 1:2]
 groups <- iris$Species
 
-# By default, the ks::Hpi bandwidths are computed
+# By default, the ks::Hpi() bandwidths are computed
 kda_2 <- ks::kda(x = x, x.group = groups)
 
 # Manual specification of bandwidths via ks::Hkda
@@ -1154,7 +1154,7 @@ segments(x0 = kdr_oval$end.points[emst$from, 1],
          y0 = kdr_oval$end.points[emst$from, 2],
          x1 = kdr_oval$end.points[emst$to, 1],
          y1 = kdr_oval$end.points[emst$to, 2], lwd = 2)
-# The $end.points$segment output of ks::kdr is very useful, as it allows
+# The $end.points$segment output of ks::kdr() is very useful, as it allows
 # handling the components of the ridges easily
 
 # Croissant
@@ -1201,7 +1201,7 @@ for (i in seq_along(paths)) {
 points(kdr_oval_1$end.points, col = 2, pch = 19)
 length(paths) # Ascent done only for 235 out of the 400 y's
 
-# By default, ks::kdr employs H = ks::Hpi(..., deriv.order = 2). It can be
+# By default, ks::kdr() employs H = ks::Hpi(..., deriv.order = 2). It can be
 # precomputed to reduce the computational cost of ks::kdr(). But care is needed:
 # if H is provided, ks::kdr() needs to be called with pre = FALSE to avoid an
 # internal scaling of the sample that will result in H being not adequate for

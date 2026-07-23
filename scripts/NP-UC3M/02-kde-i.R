@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/NP-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 7.0.1
+## Version: 7.0.3
 ## -----------------------------------------------------------------------------
 
 ## ----hist-1-------------------------------------------------------------------
@@ -129,7 +129,7 @@ x <- rnorm(n)
 
 # Rule-of-thumb
 bw.nrd(x = x)
-# bw.nrd employs 1.34 as an approximation for diff(qnorm(c(0.25, 0.75)))
+# bw.nrd() employs 1.34 as an approximation for diff(qnorm(c(0.25, 0.75)))
 
 # Same as
 iqr <- diff(quantile(x, c(0.25, 0.75))) / diff(qnorm(c(0.25, 0.75)))
@@ -157,7 +157,7 @@ bw.ucv(x = x)
 # Extend search interval
 bw.ucv(x = x, lower = 0.01, upper = 1)
 
-# bw.ucv.mod replaces the optimization routine of bw.ucv with an exhaustive
+# bw.ucv.mod() replaces the optimization routine of bw.ucv() with an exhaustive
 # search on "h_grid" (chosen adaptatively from the sample) and optionally
 # plots the LSCV curve with "plot_cv"
 bw.ucv.mod <- function(x, nb = 1000L,
@@ -200,7 +200,7 @@ bw.ucv.mod <- function(x, nb = 1000L,
 # Compute the bandwidth and plot the LSCV curve
 bw.ucv.mod(x = x, plot_cv = TRUE, h_grid = 10^seq(-1.25, 0.5, l = 200))
 
-# We can compare with the default bw.ucv output
+# We can compare with the default bw.ucv() output
 abline(v = bw.ucv(x = x), col = 3)
 
 ## ----bw-bcv-mod, fig.cap = '(ref:bcv-title)'----------------------------------
@@ -215,7 +215,7 @@ bw.bcv(x = x)
 args(bw.bcv)
 bw.bcv(x = x, lower = 0.01, upper = 1)
 
-# bw.bcv.mod replaces the optimization routine of bw.bcv with an exhaustive
+# bw.bcv.mod() replaces the optimization routine of bw.bcv() with an exhaustive
 # search on "h_grid" (chosen adaptatively from the sample) and optionally
 # plots the BCV curve with "plot_cv"
 bw.bcv.mod <- function(x, nb = 1000L,
@@ -258,7 +258,7 @@ bw.bcv.mod <- function(x, nb = 1000L,
 # Compute the bandwidth and plot the BCV curve
 bw.bcv.mod(x = x, plot_cv = TRUE, h_grid = 10^seq(-1.25, 0.5, l = 200))
 
-# We can compare with the default bw.bcv output
+# We can compare with the default bw.bcv() output
 abline(v = bw.bcv(x = x), col = 3)
 
 ## ----nor1mix------------------------------------------------------------------
@@ -355,9 +355,9 @@ samp_t <- rt(n, df = 2)
 bw <- 0.75
 plot(kde <- ks::kde(x = samp_t, h = bw), lwd = 3) # ?ks::plot.kde for options
 lines(density(x = samp_t, bw = bw), col = 2)
-# Beware: there is no lines() method for ks::kde objects
+# Beware: there is no lines() method for ks::kde() objects
 
-# The default h is the DPI obtained by ks::hpi
+# The default h is the DPI obtained by ks::hpi()
 kde <- ks::kde(x = samp_t)
 
 # Manual plot -- recall $eval.points and $estimate
