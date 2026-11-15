@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/NP-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 7.0.3
+## Version: 7.0.5
 ## -----------------------------------------------------------------------------
 
 ## ----mult-1, eval = knitr:::is_html_output(), cache = TRUE--------------------
@@ -94,7 +94,7 @@ str(res, 1)
 
 # Plot the marginal effect of AGST ($r3) alone
 head(res$r3$eval) # All the predictors are constant (medians, except AGST)
-plot(res$r3$eval$V3, res$r3$mean, type = "l", xlab = "AGST",
+plot(res$r3$eval[, 3], res$r3$mean, type = "l", xlab = "AGST",
      ylab = "Marginal effect")
 
 # Plot the marginal effects of AGST for varying quantiles in the rest of
@@ -102,12 +102,12 @@ plot(res$r3$eval$V3, res$r3$mean, type = "l", xlab = "AGST",
 tau <- seq(0.1, 0.9, by = 0.1)
 res <- plot(fit_wine, xq = tau[1], plot.behavior = "data")
 col <- viridis::viridis(length(tau))
-plot(res$r3$eval$V3, res$r3$mean, type = "l", xlab = "AGST",
+plot(res$r3$eval[, 3], res$r3$mean, type = "l", xlab = "AGST",
      ylab = "Marginal effect", col = col[1], ylim = c(6, 9),
      main = "Marginal effects of AGST for varying quantiles in the predictors")
 for (i in 2:length(tau)) {
   res <- plot(fit_wine, xq = tau[i], plot.behavior = "data")
-  lines(res$r3$eval$V3, res$r3$mean, col = col[i])
+  lines(res$r3$eval[, 3], res$r3$mean, col = col[i])
 }
 legend("topleft", legend = latex2exp::TeX(paste0("$\\tau =", tau, "$")),
        col = col, lwd = 2)
