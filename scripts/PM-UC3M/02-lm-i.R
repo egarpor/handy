@@ -9,10 +9,10 @@
 ## -----------------------------------------------------------------------------
 
 ## ----lscheck-1----------------------------------------------------------------
-# Generates 50 points from a N(0, 1): predictor and error
+# Generates 50 points: N(0, 1) predictor and N(0, 0.5^2) error
 set.seed(34567)
 x <- rnorm(n = 50)
-eps <- rnorm(n = 50)
+eps <- rnorm(n = 50, sd = 0.5)
 
 # Responses
 y_lin <- -0.5 + 1.5 * x + eps
@@ -117,7 +117,7 @@ least_squares_3D <- data.frame(x1 = x1, x2 = x2, x3 = x3, y_lin = y_lin,
                                y_qua = y_qua, y_exp = y_exp)
 
 ## ----lscheck3d-2, eval = FALSE------------------------------------------------
-# load(file = "least-squares-3D.RData")
+# load(file = "least_squares_3D.RData")
 
 ## ----ls3dcheck-3--------------------------------------------------------------
 # Output from lm
