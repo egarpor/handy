@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/PM-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 6.1.2
+## Version: 6.2.0
 ## -----------------------------------------------------------------------------
 
 ## ----hist-1-------------------------------------------------------------------
@@ -61,6 +61,8 @@ samp <- rnorm(n = 100, mean = 0, sd = 1)
 plot(density(x = samp))
 
 # Select a particular bandwidth (0.5) and kernel (Epanechnikov)
+# Beware: density() takes "bw" as the standard deviation of the kernel, so for
+# the Epanechnikov kernel it corresponds to h = sqrt(5) * bw
 lines(density(x = samp, bw = 0.5, kernel = "epanechnikov"), col = 2)
 # density() automatically chooses the interval for plotting the kernel density
 # estimator (observe that the black line goes to roughly between -3 and 3)
@@ -88,9 +90,9 @@ x <- rnorm(n)
 
 # Rule-of-thumb
 bw.nrd(x = x)
-# bwd.nrd employs 1.34 as an approximation for diff(qnorm(c(0.25, 0.75)))
+# bw.nrd employs 1.34 as an approximation for diff(qnorm(c(0.25, 0.75)))
 
-# Same as
+# Same as (the approximation plays no role here, since sd(x) < iqr)
 iqr <- diff(quantile(x, c(0.25, 0.75))) / diff(qnorm(c(0.25, 0.75)))
 1.06 * n^(-1/5) * min(sd(x), iqr)
 
@@ -133,7 +135,6 @@ bw.ucv.mod <- function(x, nb = 1000L,
   if (is.na(nb) || nb <= 0L)
     stop("invalid 'nb'")
   storage.mode(x) <- "double"
-  hmax <- 1.144 * sqrt(var(x)) * n^(-1/5)
   Z <- .Call(stats:::C_bw_den, nb, x)
   d <- Z[[1L]]
   cnt <- Z[[2L]]
@@ -188,7 +189,6 @@ bw.bcv.mod <- function(x, nb = 1000L,
   if (is.na(nb) || nb <= 0L)
     stop("invalid 'nb'")
   storage.mode(x) <- "double"
-  hmax <- 1.144 * sqrt(var(x)) * n^(-1/5)
   Z <- .Call(stats:::C_bw_den, nb, x)
   d <- Z[[1L]]
   cnt <- Z[[2L]]
@@ -278,14 +278,12 @@ p <- lapply(list(Hlscv0, Hbcv0, Hpi0, Hns0), function(H) {
   points(x, cex = 0.5, pch = 16)
 })
 
-## ----ks-3d, eval = knitr:::is_html_output(), eval = FALSE---------------------
-# # Normal scale bandwidth
-# Hns1 <- ks::Hns(iris[, 1:3])
-# 
-# # Show high nested contours of high density regions
-# plot(ks::kde(x = iris[, 1:3], H = Hns1))
-# rgl::points3d(x = iris[, 1:3])
-# rgl::rglwidget()
+## ----ks-3d, eval = knitr:::is_html_output()-----------------------------------
+# Normal scale bandwidth
+Hns1 <- ks::Hns(iris[, 1:3])
+
+# Show high nested contours of high density regions, with the data points
+plot(ks::kde(x = iris[, 1:3], H = Hns1), drawpoints = TRUE)
 
 ## ----nw-1, fig.cap = '(ref:nw-1title)', fig.margin = FALSE--------------------
 # A naive implementation of the Nadaraya-Watson estimator
@@ -424,7 +422,7 @@ x_grid <- seq(-10, 10, l = 500)
 h_dpi <- KernSmooth::dpill(x = X, y = Y)
 
 # Fits
-lp1 <- KernSmooth::locpoly(x = X, y = Y, bandwidth = 0.25, degree = 0,
+lp1 <- KernSmooth::locpoly(x = X, y = Y, bandwidth = 0.25, degree = 1,
                            range.x = c(-10, 10), gridsize = 500)
 lp1_dpi <- KernSmooth::locpoly(x = X, y = Y, bandwidth = h_dpi, degree = 1,
                                range.x = c(-10, 10), gridsize = 500)
@@ -464,8 +462,8 @@ x_grid <- seq(-10, 10, l = 500)
 # Objective function
 cv_nw <- function(X, Y, h, K = dnorm) {
 
-  sum(((Y - m_nw(x = X, X = X, Y = Y, h = h, K = K)) /
-         (1 - K(0) / colSums(K(outer(X, X, "-") / h))))^2)
+  mean(((Y - m_nw(x = X, X = X, Y = Y, h = h, K = K)) /
+          (1 - K(0) / colSums(K(outer(X, X, "-") / h))))^2)
   # Beware: outer() is not very memory-friendly!
 
 }
@@ -513,7 +511,7 @@ bw0 <- np::npregbw(formula = Y ~ X, nmulti = 2)
 # The "rbandwidth" object contains many useful information, see ?np::npregbw for
 # all the returned objects
 bw0
-# Recall that the fit is very similar to hCV
+# Recall that the fit is very similar to h_cv
 
 # Once the bandwidth is estimated, np::npreg can be directly called with the
 # "rbandwidth" object (it encodes the regression to be made, the data, the kind
@@ -611,7 +609,7 @@ summary(fit_wine)
 plot(fit_wine)
 # Therefore:
 # - Age is positively related to Price (almost linearly)
-# - WinterRain is positively related to Price (with a subtle nonlinearity)
+# - WinterRain is positively related to Price (almost linearly)
 # - AGST is positively related to Price, but now we see what it looks like a
 #   quadratic pattern
 # - HarvestRain is negatively related to Price (almost linearly)
@@ -722,7 +720,8 @@ suppressWarnings(
 )
 
 # Approach 3: employ locfit::locfit
-# Bandwidth cannot be controlled explicitly -- only through nn in ?lp
+# The bandwidth is set in ?lp through nn (a nearest-neighbor fraction, used
+# here) or h (a constant bandwidth, but on the scale of locfit's kernel)
 fit_locfit <- locfit::locfit(Y ~ locfit::lp(X, deg = 1, nn = h),
                              family = "binomial", kern = "gauss")
 
@@ -741,10 +740,11 @@ suppressWarnings(
   LCV <- sapply(h, function(h) {
   sum(sapply(1:n, function(i) {
     K <- dnorm(x = X[i], mean = X[-i], sd = h)
-    nlm(f = function(beta) {
+    eta <- nlm(f = function(beta) {
       -sum(K * (Y[-i] * (beta[1] + beta[2] * (X[-i] - X[i])) -
                   log(1 + exp(beta[1] + beta[2] * (X[-i] - X[i])))))
-      }, p = c(0, 0))$minimum
+      }, p = c(0, 0))$estimate[1]
+    Y[i] * eta - log(1 + exp(eta)) # l(Y_i, eta_{-i}(X_i))
     }))
   })
 )

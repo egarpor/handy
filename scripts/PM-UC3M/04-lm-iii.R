@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/PM-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 6.1.2
+## Version: 6.2.0
 ## -----------------------------------------------------------------------------
 
 ## ----shrinkage----------------------------------------------------------------
@@ -82,15 +82,16 @@ colnames(x)[c(15, 14, 19)]
 # What is inside glmnet's output?
 names(ridge_mod)
 
-# lambda versus R^2 -- fitness decreases when sparsity is introduced, in
-# in exchange of better variable interpretation and avoidance of overfitting
+# lambda versus R^2 -- fitness decreases when shrinkage increases, in exchange
+# for better variable interpretation and avoidance of overfitting
 plot(-log(ridge_mod$lambda), ridge_mod$dev.ratio, type = "l",
      xlab = "-log(lambda)", ylab = "R2")
 ridge_mod$dev.ratio[length(ridge_mod$dev.ratio)]
-# Slightly different to lm's because it compromises accuracy for speed
+# Smaller than lm's R^2 because the smallest lambda in the default sequence
+# is not zero
 
 # The coefficients for different values of lambda are given in $a0 (intercepts)
-# and $beta (slopes) or, alternatively, both in coef(ridgeMod)
+# and $beta (slopes) or, alternatively, both in coef(ridge_mod)
 length(ridge_mod$a0)
 dim(ridge_mod$beta)
 length(ridge_mod$lambda) # 100 lambda's were automatically chosen
@@ -106,7 +107,7 @@ abline(v = -log(ridge_mod$lambda[50]))
 points(rep(-log(ridge_mod$lambda[50]), nrow(ridge_mod$beta)),
        ridge_mod$beta[, 50], pch = 16, col = 1:6)
 
-# The squared l2-norm of the coefficients decreases as lambda increases
+# The l2-norm of the coefficients decreases as lambda increases
 plot(-log(ridge_mod$lambda), sqrt(colSums(ridge_mod$beta^2)), type = "l",
      xlab = "-log(lambda)", ylab = "l2 norm")
 
@@ -240,7 +241,7 @@ solve(crossprod(X)) %*% t(X) %*% y
 # lambda / n (lambda being here the penalty parameter employed in the theory)
 lambda <- 2
 fit <- glmnet(x, y, alpha = 0, lambda = lambda / n, intercept = TRUE,
-              standardize = FALSE, thresh = 1e-10)
+              standardize = FALSE, control = list(thresh = 1e-10))
 beta_lambda_hat <- rbind(fit$a0, fit$beta)
 beta_lambda_hat
 
@@ -332,12 +333,14 @@ summary(mod_lasso_sel2)
 mod_bic <- step(lm(Salary ~ ., data = Hitters), k = log(nrow(Hitters)),
                 trace = 0)
 summary(mod_bic)
-# The lasso variable selection is similar, although the model is slightly worse
-# in terms of adjusted R^2 and significance of the predictors. However, keep in
-# mind that lasso is solving a constrained least squares problem, so it is
-# expected to achieve better R^2 and adjusted R^2 via a selection procedure
-# that employs solutions of unconstrained least squares. What is remarkable
-# is the speed of lasso on selecting variables, and the fact that gives quite
+# The lasso variable selections are similar. Both are worse in BIC, and the
+# one with lambda.1se is also worse in adjusted R^2, although the one with
+# lambda.min edges out mod_bic in adjusted R^2 at the cost of more predictors,
+# some of them non-significant. However, keep in mind that lasso is solving a
+# constrained least squares problem, so a selection procedure that employs
+# solutions of unconstrained least squares is expected to achieve better R^2
+# and adjusted R^2. What is remarkable
+# is the speed of lasso on selecting variables, and the fact that it gives quite
 # good starting points for performing further model selection
 
 # Another interesting possibility is to run a stepwise selection starting from
@@ -548,7 +551,7 @@ preds
 #   # Extract B_hat from the lasso fit, a p x q matrix
 #   B_hat <- sapply(seq_along(mfit$beta), function(i) mfit$beta[i][[1]][, j])
 # 
-#   # Put as black rows the predictors included
+#   # Overlay a translucent white wash on the predictors included
 #   not_zero <- abs(B_hat) > 0
 #   image(1:q, 1:p, t(not_zero), breaks = c(0.5, 1),
 #         col = rgb(1, 1, 1, alpha = 0.1), add = TRUE)
@@ -631,7 +634,7 @@ s2$sigma^2
 ## ----biglm-2, fig.cap = '(ref:biglm-2-title)', fig.margin = FALSE-------------
 # Model selection adapted to big data models
 reg <- leaps::regsubsets(biglm_mod, nvmax = p, method = "exhaustive")
-plot(reg) # Plot best model (top row) to worst model (bottom row)
+plot(reg, col = "black") # Plot best model (top row) to worst model (bottom row)
 
 # Summarize (otherwise regsubsets's output is hard to decipher)
 subs <- summary(reg)
@@ -645,7 +648,7 @@ subs$which
 subs$bic
 subs$which[which.min(subs$bic), ]
 
-# Show the display in Figure 4.6
+# Tabular version of the display given by plot(reg)
 subs$which[order(subs$bic), ]
 
 # It also works with ordinary linear models and it is much faster and

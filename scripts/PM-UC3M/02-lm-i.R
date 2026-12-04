@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/PM-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 6.1.2
+## Version: 6.2.0
 ## -----------------------------------------------------------------------------
 
 ## ----lscheck-1----------------------------------------------------------------
@@ -113,22 +113,22 @@ y_qua <- -0.5 + x1^2 + 0.5 * x2 + eps
 y_exp <- -0.5 + 0.5 * exp(x2) + x3 + eps
 
 # Data
-leastSquares3D <- data.frame(x1 = x1, x2 = x2, y_lin = y_lin,
-                             y_qua = y_qua, y_exp = y_exp)
+least_squares_3D <- data.frame(x1 = x1, x2 = x2, x3 = x3, y_lin = y_lin,
+                               y_qua = y_qua, y_exp = y_exp)
 
 ## ----lscheck3d-2, eval = FALSE------------------------------------------------
 # load(file = "least-squares-3D.RData")
 
 ## ----ls3dcheck-3--------------------------------------------------------------
 # Output from lm
-mod <- lm(y_lin ~ x1 + x2, data = leastSquares3D)
+mod <- lm(y_lin ~ x1 + x2, data = least_squares_3D)
 mod$coefficients
 
 # Matrix X
-X <- cbind(1, leastSquares3D$x1, leastSquares3D$x2)
+X <- cbind(1, least_squares_3D$x1, least_squares_3D$x2)
 
 # Vector Y
-Y <- leastSquares3D$y_lin
+Y <- least_squares_3D$y_lin
 
 # Coefficients
 beta <- solve(t(X) %*% X) %*% t(X) %*% Y
@@ -417,7 +417,7 @@ n <- nrow(iris)
 p <- 1
 r0 <- 1 - sum(mod0$residuals^2) / sum(mod0$model$Sepal.Length^2)
 r0_adj <- 1 - sum(mod0$residuals^2) / sum(mod0$model$Sepal.Length^2) *
-  (n - 1) / (n - p - 1)
+  n / (n - p)
 r0
 r0_adj
 

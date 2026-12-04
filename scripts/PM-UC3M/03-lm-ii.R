@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/PM-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 6.1.2
+## Version: 6.2.0
 ## -----------------------------------------------------------------------------
 
 ## ----case2-2, eval = FALSE----------------------------------------------------
@@ -245,11 +245,11 @@ y <- c(1.4, 0.4, 2.4, 1.7, 2.4, 0, 0.3, -1, 1.3, 0.2, -0.7, 1.2, -0.1,
 # Data frame (a matrix with column names)
 non_linear <- data.frame(x = x, y = y)
 
-# We create a new column inside nonLinear, called x2, that contains the
+# We create a new column inside non_linear, called x2, that contains the
 # new variable x^2
 non_linear$x2 <- non_linear$x^2
 # If you wish to remove it
-# nonLinear$x2 <- NULL
+# non_linear$x2 <- NULL
 
 # Regressions
 mod1 <- lm(y ~ x, data = non_linear)
@@ -276,7 +276,7 @@ matplot(x, poly(x, degree = degree), type = "l", lty = 1,
         ylab = expression(p[k](x)))
 legend("bottomright", legend = paste("k =", 1:degree), col = 1:degree, lwd = 2)
 
-## ----pol-2-1, fig.cap = '(ref:pol-2-1-title)'---------------------------------
+## ----pol-2-1, fig.cap = c('(ref:pol-2-1-title)', '(ref:pol-2-1b-title)')------
 # Data containing speed (mph) and stopping distance (ft) of cars from 1920
 data(cars)
 plot(cars, xlab = "Speed (mph)", ylab = "Stopping distance (ft)")
@@ -595,7 +595,8 @@ lag.plot(mod$residuals, lags = 1, do.lines = FALSE)
 cor(mod$residuals[-1], mod$residuals[-length(mod$residuals)])
 
 ## ----diag-11------------------------------------------------------------------
-# Durbin-Watson test
+# Durbin-Watson test -- the p-value is obtained by bootstrap, hence the seed
+set.seed(123456)
 car::durbinWatsonTest(mod)
 # Does not reject at alpha = 0.05
 
@@ -833,15 +834,17 @@ car::vif(mod_pca) # No problems at all
 mod_pca3 <- lm(Points ~ Comp.1 + Comp.2 + Comp.3, data = laliga_pca)
 summary(mod_pca3)
 
-# Coefficients associated with each original predictor (gamma)
+# Coefficients associated with each original predictor (gamma). The PCA was
+# done on the standardized predictors, so the slopes are divided by the scales
+# of the predictors to express them in their original units
 alpha <- mod_pca3$coefficients
-gamma <- pca_laliga_red$loadings[, 1:3] %*% alpha[-1] # Slopes
+gamma <- (pca_laliga_red$loadings[, 1:3] / pca_laliga_red$scale) %*%
+  alpha[-1] # Slopes
 gamma <- c(alpha[1] - pca_laliga_red$center %*% gamma, gamma) # Intercept
 names(gamma) <- c("Intercept", rownames(pca_laliga_red$loadings))
 gamma
 
-# We can overpenalize to have a simpler model -- also one single
-# principal component does quite well
+# We can overpenalize to have a simpler model
 mod_pca_bic <- step(mod_pca, k = 2 * log(nrow(laliga)), trace = 0)
 summary(mod_pca_bic)
 # Note that the order of the principal components does not correspond
@@ -887,7 +890,7 @@ summary(mod_pcr)
 # third dimension indexing the number of components considered
 names(mod_pcr)
 
-# The coefficients of the original predictors (gammas), not of the components!
+# The coefficients of the standardized predictors, not of the components!
 mod_pcr$coefficients[, , 12]
 # pcr() computes up to ncomp (in this case, 12) linear models, each one
 # considering one extra principal component. $coefficients returns in a
@@ -914,6 +917,7 @@ validationplot(mod_pcr_cv1, val.type = "MSEP") # l = 8 gives the minimum CV
 
 # Selecting the number of components to retain by 10-fold Cross-Validation
 # (k = 10 is the default, this can be changed with the argument segments)
+set.seed(12345)
 mod_pcr_cv10 <- pcr(Points ~ ., data = laliga_red2, scale = TRUE,
                     validation = "CV")
 summary(mod_pcr_cv10)
@@ -930,7 +934,7 @@ max(abs(abs(pca_laliga_red$scores[, 1:3]) -
 # Equality of the gamma coefficients obtained previously for 3 PCA
 # (with the same standardization)
 mod_pcr$coefficients[, , 3] / sqrt(n / (n - 1))
-gamma[-1]
+gamma[-1] * pca_laliga_red$scale
 
 # Coefficients associated with the principal components -- same as in mod_pca3
 lm(Points ~ ., data = data.frame("Points" = laliga$Points,
@@ -957,7 +961,7 @@ head(mod_plsr$scores)
 # Also uncorrelated
 head(cov(mod_plsr$scores))
 
-# The coefficients of the original predictors, not of the components!
+# The coefficients of the standardized predictors, not of the components!
 mod_plsr$coefficients[, , 2]
 
 # Obtaining the coefficients of the PLS components
@@ -981,6 +985,7 @@ validationplot(mod_plsr_cv1, val.type = "MSEP") # l = 4 gives the minimum CV
 
 # Selecting the number of components to retain by 10-fold Cross-Validation
 # (k = 10 is the default)
+set.seed(12345)
 mod_plsr_cv10 <- plsr(Points ~ ., data = laliga_red2, scale = TRUE,
                       validation = "CV")
 summary(mod_plsr_cv10)

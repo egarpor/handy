@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/PM-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 6.1.2
+## Version: 6.2.0
 ## -----------------------------------------------------------------------------
 
 ## ----ht, fig.margin = FALSE, fig.fullwidth = TRUE, fig.asp = 1/2, fig.cap = '(ref:ht-title)'----
@@ -67,8 +67,9 @@ exp(coef(mod2))
 # - intercepts do not have too much interpretation (correspond to age = 0).
 #   A possible solution is to center age by its mean (so age = 0 would
 #   represent the mean of the ages)
-# - both age and statusquo increase the probability of voting Y, A or U
-#   with respect to voting N -> conservatism increases with ages
+# - statusquo increases the probability of voting Y, A or U with respect to
+#   voting N, and age does so for Y and U (its effect on A is small and not
+#   significant) -> conservatism increases with ages
 # - both age and statusquo increase more the probability of voting Y and U
 #   than A -> elderly and status quo supporters are more decided to participate
 # - a PS level of education increases the probability of voting N. Same for
@@ -99,7 +100,7 @@ airquality$Day[runif(nrow(airquality)) < 0.1] <- NA
 
 # See what are the fully-observed cases
 comp <- complete.cases(airquality)
-mean(comp) # Only 15% of cases are fully observed
+mean(comp) # Only 16% of cases are fully observed
 
 # Complete cases
 head(airquality[comp, ])
@@ -122,7 +123,7 @@ mod <- lm(Ozone ~ ., data = airquality)
 # step throws an error
 mod_aic <- step(mod)
 
-# Also, this will be problematic (the number of complete
+# The same error happens with the BIC (the number of complete
 # cases changes with the predictors considered!)
 mod_bic <- step(mod, k = log(nrow(airquality)))
 
@@ -194,12 +195,12 @@ head(airqualityLm)
 # Imputed data -- some extrapolation problems may happen
 airqualityLm$Ozone[is.na(airquality$Ozone)]
 
-# Notice that the imputed data is the same (except for a small
-# truncation that is introduced by mice) as
+# Notice that the imputed data is the same as
 predict(lm(airquality$Ozone ~ ., data = airqualityMean),
         newdata = airqualityMean[is.na(airquality$Ozone), -1])
 
-# Removing the truncation with ridge = 0
+# The same imputation with ridge = 0 (the default ridge = 1e-05 has a
+# negligible effect here)
 complete(mice(data = airquality, m = 1,
               method = c("norm.predict", rep("mean", 5)),
               ridge = 0))[is.na(airquality$Ozone), 1]
@@ -220,6 +221,7 @@ beta <- c(rep(1, p0), rep(0, p - p0))
 
 # Generate two sets of independent data following the same linear model
 # with coefficients beta and null intercept
+set.seed(12345678)
 x1 <- matrix(rnorm(n * p), nrow = n, ncol = p)
 data1 <- data.frame("x" = x1)
 xbeta1 <- x1 %*% beta
@@ -230,7 +232,6 @@ xbeta2 <- x2 %*% beta
 # Objects for the simulation
 M <- 1e4
 pvalues1 <- pvalues2 <- pvalues3 <- matrix(NA, nrow = M, ncol = p)
-set.seed(12345678)
 data1$y <- xbeta1 + rnorm(n)
 nam <- names(lm(y ~ 0 + ., data = data1)$coefficients)
 

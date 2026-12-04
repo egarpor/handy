@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/PM-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 6.1.2
+## Version: 6.2.0
 ## -----------------------------------------------------------------------------
 
 ## ----challenger-load, eval = FALSE--------------------------------------------
@@ -230,7 +230,7 @@ confint.default(nasa, level = 0.95)
 confint.default(nasa, level = 0.99)
 
 # CIs with profile likelihood -- incoherent with summary
-confint(nasa, level = 0.95) # intercept still significant
+confint(nasa, level = 0.95) # intercept significant, unlike in summary
 confint(nasa, level = 0.99) # temp still significant
 
 ## ----pred-case-1--------------------------------------------------------------
@@ -412,14 +412,14 @@ data <- data.frame(x1 = x1, x2 = x2, x3 = x3, x4 = x4, y = y)
 # Correlations -- none seems suspicious
 cor(data)
 
-# Abnormal generalized variance inflation factors: largest for x4, we remove it
+# Abnormal variance inflation factors: largest for x4, we remove it
 mod_multico <- glm(y ~ x1 + x2 + x3 + x4, family = "binomial")
 car::vif(mod_multico)
 
 # Without x4
 mod_clean <- glm(y ~ x1 + x2 + x3, family = "binomial")
 
-# Generalized variance inflation factors normal
+# Variance inflation factors normal
 car::vif(mod_clean)
 
 # Comparison
@@ -481,7 +481,7 @@ coef(ncv_lasso, s = ncv_lasso$lambda.1se)
 fit <- glm(League ~ HmRun, data = Hitters, family = "binomial")
 summary(fit)
 # HmRun is significant -- but it may be spurious due to the model selection
-# procedure (see Appendix A.5)
+# procedure (see the appendix on inference after model selection)
 
 # Let's split the dataset in two, do model-selection in one part and then
 # inference on the selected model in the other, to have an idea of the real
@@ -506,7 +506,7 @@ pred <- predict(ncv_lasso, newx = x[!train, ], type = "response",
                 s = ncv_lasso$lambda.1se)
 
 # Hit matrix and hit ratio
-H <- table(pred > 0.5, y[!train] == "A") # ("A" was the reference level)
+H <- table(pred > 0.5, y[!train] == "N") # pred is the probability of "N"
 H
 sum(diag(H)) / sum(H) # Almost like tossing a coin!
 
@@ -624,7 +624,7 @@ kcv_lasso_class$lambda.1se
 # # approximation to obtain a list of candidate models in a fast way
 # 
 # # Get the model with lowest BIC
-# plot(reg)
+# plot(reg, col = "black")
 # subs <- summary(reg)
 # subs$which
 # subs$bic
@@ -643,7 +643,7 @@ kcv_lasso_class$lambda.1se
 # 
 # # The approximate BICs and the true BICs are very similar (in this example)
 # exact_bi_cs <- sapply(best_models, AIC, k = log(n))
-# plot(subs$bic, exact_bi_cs, type = "o", xlab = "Exact", ylab = "Approximate")
+# plot(subs$bic, exact_bi_cs, type = "o", xlab = "Approximate", ylab = "Exact")
 # 
 # # Pearson correlation
 # cor(subs$bic, exact_bi_cs, method = "pearson")
