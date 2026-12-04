@@ -697,7 +697,7 @@ plot(m2, 2) # QQ-plot
 points(qnorm(ppoints(n = n)), sort(rs), col = 2, pch = '+') # Manually computed
 
 ## ----laliga-2, eval = FALSE---------------------------------------------------
-# laliga <- readxl::read_excel("la-liga-2015-2016.xlsx", sheet = 1, col_names = TRUE)
+# laliga <- readxl::read_excel("la_liga_2015_2016.xlsx", sheet = 1, col_names = TRUE)
 # laliga <- as.data.frame(laliga) # Avoid tibble since it drops row.names
 
 ## ----laliga-3-----------------------------------------------------------------

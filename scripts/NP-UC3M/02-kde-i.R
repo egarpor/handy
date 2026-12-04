@@ -5,7 +5,7 @@
 ## Link: https://egarpor.github.io/NP-UC3M/
 ## License: https://creativecommons.org/licenses/by-nc-nd/4.0/
 ## Author: Eduardo García-Portugués
-## Version: 7.0.5
+## Version: 7.0.6
 ## -----------------------------------------------------------------------------
 
 ## ----hist-1-------------------------------------------------------------------
